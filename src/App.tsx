@@ -1199,9 +1199,9 @@ const handleCreatePost = async (e: React.FormEvent) => {
 
   const handleCodeChange = (id: string, newCode: string, isPearl = false) => {
     const rawVal = newCode.toUpperCase(); const numOnly = rawVal.replace(/[^0-9]/g, ''); let finalCode = rawVal;
-    if (rawVal.startsWith('90') && numOnly.length >= 4) finalCode = numOnly.substring(0, 4); 
-    else if (['1051', '1500', '455', 'AXT700'].includes(numOnly) || rawVal === 'AXT700') finalCode = rawVal === 'AXT700' ? 'AXT700' : numOnly; 
-    else if (numOnly) finalCode = `WT ${numOnly}`; 
+    if (!WATERQ_DB[finalCode] && numOnly) {
+      if (WATERQ_DB[`WQ ${numOnly}`]) finalCode = `WQ ${numOnly}`;
+    } 
     const setter = isPearl ? setPearlToners : setToners;
     setter(prev => prev.map(toner => { if (toner.id === id) { if (WATERQ_DB[finalCode]) { setFocusTarget({ id: id, type: 'weight' }); } return { ...toner, code: finalCode }; } return toner; }));
   };
