@@ -1555,8 +1555,8 @@ const handleCreatePost = async (e: React.FormEvent) => {
             {/* 브랜드 간 전환 게이트 및 나이트 모드 버튼 (모바일/PC 공용) */}
             <div className="flex items-center gap-1.5 bg-teal-950/70 p-1 rounded-xl border border-teal-700 flex-wrap">
               <button type="button" className="bg-teal-600 text-white border border-teal-400 px-2.5 py-1 rounded-lg text-[11px] font-black shadow cursor-default">💧 Water-Q (현재 활성)</button>
-              <button type="button" onClick={() => window.open('https://hitec-app.vercel.app', '_blank', 'noopener,noreferrer')} className="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-black shadow transition-colors">🦅 Spies Hecker</button>
-              <button type="button" onClick={() => window.open('https://glasurit-pro-v2-2va8x70wv-ysm0427-1929s-projects.vercel.app', '_blank', 'noopener,noreferrer')} className="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-black shadow transition-colors">🦜 Glasurit</button>
+              <button type="button" onClick={() => window.location.href = 'https://hitec-app.vercel.app'} className="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-black shadow transition-colors">🦅 Spies Hecker</button>
+              <button type="button" onClick={() => window.location.href = 'https://glasurit-pro.vercel.app'} className="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-black shadow transition-colors">🦜 Glasurit</button>
               <button
                 onClick={toggleLightMode}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-black shadow transition-colors ${
