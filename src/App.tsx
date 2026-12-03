@@ -6,7 +6,7 @@ import {
   Layers, ChevronDown, ChevronUp, BookOpen, Share2, Zap, Search, 
   FileSpreadsheet, History, Mail, Code, Calendar, Eye, ThumbsUp,
   QrCode, Smartphone, Monitor, Link, Check, Users, Lock, ShieldCheck, Briefcase, MapPin, UserCheck, Hash, 
-  ChevronLeft, ChevronRight, Loader2, Copy, Calculator 
+  ChevronLeft, ChevronRight, Loader2, Copy, Calculator, Palette 
 } from 'lucide-react';
 import { WATERQ_DB, shortcuts, PEARL_LEVELS, WATERQ_OEM_COLORS, WATERQ_SYSTEM_SPECS } from './waterqDB';
 import { initializeApp } from "firebase/app";
@@ -922,6 +922,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
 
   const codeRefs = useRef<{ [key: string]: HTMLInputElement | null }>({}); 
   const weightRefs = useRef<{ [key: string]: HTMLInputElement | null }>({});
+  const codeDebounceRef = useRef<{ [key: string]: ReturnType<typeof setTimeout> }>({});
   const [focusTarget, setFocusTarget] = useState<{id: string, type: 'code'|'weight', tempInput?: HTMLInputElement} | null>(null); 
   const [catalogSearch, setCatalogSearch] = useState(''); 
   const [oemSearch, setOemSearch] = useState('');         
@@ -1214,16 +1215,36 @@ const handleCreatePost = async (e: React.FormEvent) => {
   const handleCodeChange = (id: string, newCode: string, isPearl = false) => {
     const val = newCode.toUpperCase().replace(/[^A-Z0-9-]/g, '');
     const setter = isPearl ? setPearlToners : setToners;
+    if (codeDebounceRef.current[id]) {
+      clearTimeout(codeDebounceRef.current[id]);
+      delete codeDebounceRef.current[id];
+    }
     let finalCode = val;
     const numOnly = val.replace(/[^0-9]/g, '');
     const twoDigitSingles = ['10', '30', '31', '32', '40', '50', '80'];
-    const isExactMatch = (numOnly.length >= 4 || twoDigitSingles.includes(numOnly)) && (WATERQ_DB[val] || shortcuts[val] || shortcuts[numOnly]);
-    if (isExactMatch) {
+    const threeDigitCollisions = ['180', '230', '530', '550', '560'];
+    const hasMatch = Boolean(WATERQ_DB[val] || shortcuts[val] || shortcuts[numOnly]);
+    const isImmediateMatch =
+      hasMatch &&
+      (numOnly.length >= 4 ||
+        twoDigitSingles.includes(numOnly) ||
+        (numOnly.length === 3 && !threeDigitCollisions.includes(numOnly)));
+
+    if (isImmediateMatch) {
       finalCode = shortcuts[val] || shortcuts[numOnly] || val;
       if (weightRefs.current[id]) {
         weightRefs.current[id]?.focus();
       }
       setFocusTarget({ id, type: 'weight' });
+    } else if (hasMatch && (threeDigitCollisions.includes(numOnly) || numOnly === '20')) {
+      const delayedCode = shortcuts[val] || shortcuts[numOnly] || val;
+      codeDebounceRef.current[id] = setTimeout(() => {
+        setter(prev => prev.map(t => t.id === id ? { ...t, code: delayedCode } : t));
+        if (weightRefs.current[id]) {
+          weightRefs.current[id]?.focus();
+        }
+        setFocusTarget({ id, type: 'weight' });
+      }, 450);
     }
     setter(prev => prev.map(t => t.id === id ? { ...t, code: finalCode } : t));
   };
@@ -1266,10 +1287,10 @@ const handleCreatePost = async (e: React.FormEvent) => {
 
   const generateShareText = () => {
     let baseListText = toners.filter(t => t.code).map(t => "  - " + t.code + " (" + ((WATERQ_DB[t.code] || WATERQ_DB[resolveCode(t.code)])?.role || '미지정') + "): " + formatWeight(t.adjustedWeight) + "g").join('\n'); 
-    let resultText = "[조색 배합 지시서]\n================================\n📅 등록날짜: " + registrationDate + "\n🚗 차량번호: " + (vehicleNumber || '미지정') + "\n🚙 브랜드: " + (carModel || '미지정') + "\n🎨 컬러코드: " + (targetColorCode || '미지정') + "\n🛠️ 작업내용: " + (jobDescription || '미지정') + "\n📌 특이사항: " + (specialNotes || '없음') + "\n================================\n\n[▼ 베이스 코트]\n" + (baseListText || '  (데이터 없음)') + "\n--------------------------------\n▶ 베이스 총 중량(WR-10 희석제 포함): " + formatWeight(parseFloat(totalBaseWeight) * (isBaseMetallic ? 1.3 : 1.2)) + "g\n\n";
+    let resultText = "[조색 배합 지시서]\n================================\n📅 등록날짜: " + registrationDate + "\n🚗 차량번호: " + (vehicleNumber || '미지정') + "\n🚙 브랜드: " + (carModel || '미지정') + "\n🎨 컬러코드: " + (targetColorCode || '미지정') + "\n🛠️ 작업내용: " + (jobDescription || '미지정') + "\n📌 특이사항: " + (specialNotes || '없음') + "\n================================\n\n[▼ 베이스 코트]\n" + (baseListText || '  (데이터 없음)') + "\n--------------------------------\n▶ 베이스 총 중량(희석제 포함): " + formatWeight(parseFloat(totalBaseWeight) * (isBaseMetallic ? 1.3 : 1.2)) + "g\n\n";
     if (isThreeCoatMode) {
         let pearlListText = pearlToners.filter(t => t.code).map(t => "  - " + t.code + " (" + ((WATERQ_DB[t.code] || WATERQ_DB[resolveCode(t.code)])?.role || '미지정') + "): " + formatWeight(t.adjustedWeight) + "g").join('\n'); 
-        resultText += "[▼ 펄 코트]\n" + (pearlListText || '  (데이터 없음)') + "\n--------------------------------\n▶ 펄 코트 총 중량(WR-10 희석제 30% 포함): " + formatWeight(parseFloat(totalPearlWeight) * 1.3) + "g\n\n";
+        resultText += "[▼ 펄 코트]\n" + (pearlListText || '  (데이터 없음)') + "\n--------------------------------\n▶ 펄 코트 총 중량(희석제 30% 포함): " + formatWeight(parseFloat(totalPearlWeight) * 1.3) + "g\n\n";
     }
     if (isCandyCoatMode) { resultText += `[▼ 캔디 코트]\n  - ${candyCode || '첨가제'}: ${candyAdditive}g\n  - 클리어(7500): ${candyClear}g\n  - 경화제(7205): ${candyHardener}g\n  - 신너: ${candyThinner}g\n\n`; }
     if (isClearCoatMode) {
@@ -1761,7 +1782,10 @@ const handleCreatePost = async (e: React.FormEvent) => {
                            title="메모 및 히스토리 보기"
                       >
                            {!info.face && !info.flop ? (
-                             <div className="w-full h-full bg-slate-100 flex items-center justify-center text-[9px] font-bold text-slate-400">미등록</div>
+                             <div className="w-full h-full bg-gradient-to-br from-slate-100 via-teal-50/40 to-slate-200 flex flex-col items-center justify-center gap-0.5 text-slate-500">
+                               <Palette size={12} className="text-teal-600/80" />
+                               <span className="text-[8px] font-black leading-none tracking-tight">도표참고</span>
+                             </div>
                            ) : (
                              <>
                                <div className="flex-1" style={getCachedTexture(info.type, info.face || '#e2e8f0', info.flop || '#e2e8f0', isEffect)}></div>
@@ -1815,14 +1839,19 @@ const handleCreatePost = async (e: React.FormEvent) => {
                 </div>
 
                     {toner.isExpanded && (
-                        <div className="animate-in fade-in slide-in-from-top-2 duration-200 mt-1 pt-2 border-t border-slate-200">
+                        <div className="animate-in fade-in slide-in-from-top-2 duration-200 mt-1 pt-2 border-t border-slate-200 space-y-2">
+                            {info.desc && (
+                              <div className="bg-teal-50/60 border border-teal-100 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-teal-900 leading-snug">
+                                {info.desc}
+                              </div>
+                            )}
                             {info.details && info.details.length > 0 ? (
                                 <div className="flex flex-col gap-1.5 w-full">
                                     {info.details.map((d: any, idx: number) => {
                                         const splitIndex = d[0].indexOf('('); let mainTitle = d[0]; let subTitle = '';
                                         if(splitIndex !== -1) { mainTitle = d[0].substring(0, splitIndex).trim(); subTitle = d[0].substring(splitIndex).trim().replace(/\s*&\s*/g, '&'); }
                                         return (
-                                        <div key={idx} className="flex flex-col sm:flex-row sm:items-start gap-2.5 mb-2">
+                                        <div key={idx} className="flex flex-col sm:flex-row sm:items-start gap-2.5 mb-1.5">
                                             <div className={`shrink-0 flex flex-col items-center justify-center w-[120px] sm:w-[130px] px-1 py-1.5 rounded-md border text-center shadow-sm ${getBadgeClass(d[0])}`}>
                                                 <span className="text-[11px] font-black leading-tight break-keep">{mainTitle}</span>
                                                 {subTitle && <span className="text-[9px] font-bold mt-0.5 opacity-80 leading-tight">{subTitle}</span>}
@@ -1831,7 +1860,16 @@ const handleCreatePost = async (e: React.FormEvent) => {
                                         </div>
                                     )})}
                                 </div>
-                            ) : <p className="text-[11px] text-slate-500 leading-tight break-keep pl-1">{info.desc}</p>}
+                            ) : null}
+                            <details className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[10px] text-slate-600">
+                              <summary className="cursor-pointer font-black text-slate-700">출처·검수 상태 및 미확인 항목 보기</summary>
+                              <div className="mt-1.5 space-y-1">
+                                <div>출처: 조색제특성 PDF p.{info.sourcePages?.tonerPdfPage || '-'} {info.sourcePages?.catalogPage ? `/ 카탈로그 p.${info.sourcePages.catalogPage}` : '(카탈로그 표 미수록)'}</div>
+                                <div>검수: {info.validationStatus === 'VERIFIED_CROSS_CHECKED' ? '교차검증 완료' : info.validationStatus === 'CONFLICT_DETECTED' ? '출처 충돌 감지' : info.validationStatus === 'INCOMPLETE_SOURCE' ? '원문 불완전' : '단일출처 확인'}</div>
+                                {info.sourceConflictNote && <div className="text-amber-700 font-bold">충돌/보류 사유: {info.sourceConflictNote}</div>}
+                                <div className="text-slate-500">세부 화학 조성·CAS 번호 및 개별 투입 상한(미기재 품목)은 공식 원자료에서 확인되지 않음.</div>
+                              </div>
+                            </details>
                         </div>
                     )}
                   </div>
@@ -2050,7 +2088,10 @@ const handleCreatePost = async (e: React.FormEvent) => {
                              title="메모 및 히스토리 보기"
                         >
                              {!info.face && !info.flop ? (
-                               <div className="w-full h-full bg-slate-100 flex items-center justify-center text-[9px] font-bold text-slate-400">미등록</div>
+                               <div className="w-full h-full bg-gradient-to-br from-slate-100 via-purple-50/50 to-slate-200 flex flex-col items-center justify-center gap-0.5 text-slate-500">
+                                 <Palette size={12} className="text-purple-600/80" />
+                                 <span className="text-[8px] font-black leading-none tracking-tight">도표참고</span>
+                               </div>
                              ) : (
                                <>
                                  <div className="flex-1" style={getCachedTexture(info.type, info.face || '#e2e8f0', info.flop || '#e2e8f0', isEffect)}></div>
@@ -2104,14 +2145,19 @@ const handleCreatePost = async (e: React.FormEvent) => {
                 </div>
 
                       {toner.isExpanded && (
-                          <div className="animate-in fade-in slide-in-from-top-2 duration-200 mt-1 pt-2 border-t border-purple-200">
+                          <div className="animate-in fade-in slide-in-from-top-2 duration-200 mt-1 pt-2 border-t border-purple-200 space-y-2">
+                              {info.desc && (
+                                <div className="bg-purple-50/70 border border-purple-100 rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-purple-900 leading-snug">
+                                  {info.desc}
+                                </div>
+                              )}
                               {info.details && info.details.length > 0 ? (
                                   <div className="flex flex-col gap-1.5 w-full">
                                       {info.details.map((d: any, idx: number) => {
                                           const splitIndex = d[0].indexOf('('); let mainTitle = d[0]; let subTitle = '';
                                           if(splitIndex !== -1) { mainTitle = d[0].substring(0, splitIndex).trim(); subTitle = d[0].substring(splitIndex).trim().replace(/\s*&\s*/g, '&'); }
                                           return (
-                                          <div key={idx} className="flex flex-col sm:flex-row sm:items-start gap-2.5 mb-2">
+                                          <div key={idx} className="flex flex-col sm:flex-row sm:items-start gap-2.5 mb-1.5">
                                               <div className={`shrink-0 flex flex-col items-center justify-center w-[120px] sm:w-[130px] px-2 py-1.5 text-[10px] font-bold rounded-md border text-center shadow-sm ${getBadgeClass(d[0])}`}>
                                                   <span className="text-[10px] font-black leading-tight">{mainTitle}</span>
                                                   {subTitle && <span className="text-[9px] font-bold mt-0.5 opacity-80 leading-tight">{subTitle}</span>}
@@ -2120,7 +2166,16 @@ const handleCreatePost = async (e: React.FormEvent) => {
                                           </div>
                                       )})}
                                   </div>
-                              ) : <p className="text-[11px] text-slate-500 leading-tight break-keep pl-1">{info.desc}</p>}
+                              ) : null}
+                              <details className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[10px] text-slate-600">
+                                <summary className="cursor-pointer font-black text-slate-700">출처·검수 상태 및 미확인 항목 보기</summary>
+                                <div className="mt-1.5 space-y-1">
+                                  <div>출처: 조색제특성 PDF p.{info.sourcePages?.tonerPdfPage || '-'} {info.sourcePages?.catalogPage ? `/ 카탈로그 p.${info.sourcePages.catalogPage}` : '(카탈로그 표 미수록)'}</div>
+                                  <div>검수: {info.validationStatus === 'VERIFIED_CROSS_CHECKED' ? '교차검증 완료' : info.validationStatus === 'CONFLICT_DETECTED' ? '출처 충돌 감지' : info.validationStatus === 'INCOMPLETE_SOURCE' ? '원문 불완전' : '단일출처 확인'}</div>
+                                  {info.sourceConflictNote && <div className="text-amber-700 font-bold">충돌/보류 사유: {info.sourceConflictNote}</div>}
+                                  <div className="text-slate-500">세부 화학 조성·CAS 번호 및 개별 투입 상한(미기재 품목)은 공식 원자료에서 확인되지 않음.</div>
+                                </div>
+                              </details>
                           </div>
                       )}
                     </div>
@@ -2450,6 +2505,14 @@ const handleCreatePost = async (e: React.FormEvent) => {
                                             <span className={`text-[11.5px] leading-relaxed break-keep pt-0.5 whitespace-pre-line ${getBadgeClass(d[0]).includes('yellow') ? 'text-yellow-800 font-black' : 'text-slate-700'}`}>{d[1]}</span>
                                         </div>
                                     )})}
+                                    <details className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[10px] text-slate-600 mt-1" onClick={e => e.stopPropagation()}>
+                                      <summary className="cursor-pointer font-black text-slate-700">출처·검수 상태 및 미확인 항목</summary>
+                                      <div className="mt-1 space-y-0.5">
+                                        <div>출처: 조색제특성 PDF p.{item.sourcePages?.tonerPdfPage || '-'} {item.sourcePages?.catalogPage ? `/ 카탈로그 p.${item.sourcePages.catalogPage}` : '(카탈로그 표 미수록)'}</div>
+                                        <div>검수: {item.validationStatus === 'VERIFIED_CROSS_CHECKED' ? '교차검증 완료' : item.validationStatus === 'CONFLICT_DETECTED' ? '출처 충돌 감지' : item.validationStatus === 'INCOMPLETE_SOURCE' ? '원문 불완전' : '단일출처 확인'}</div>
+                                        {item.sourceConflictNote && <div className="text-amber-700 font-bold">충돌/보류 사유: {item.sourceConflictNote}</div>}
+                                      </div>
+                                    </details>
                                 </div>
                             </div>
                         );
@@ -2467,7 +2530,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
                      <div className="flex items-center justify-between text-xs md:text-sm">
                          <div className="flex flex-col items-start"><span className="text-[9px] text-slate-500 font-bold mb-0.5">순수 안료</span><span className="font-black text-white">{totalBaseWeight}g</span></div>
                          <span className="text-slate-600 font-black">+</span>
-                         <div className="flex flex-col items-center"><span className="text-[9px] text-teal-400 font-bold mb-0.5">WR-10 희석제({isBaseMetallic ? '30%' : '20%'})</span><span className="font-black text-teal-400">{formatWeight(parseFloat(totalBaseWeight) * (isBaseMetallic ? 0.3 : 0.2))}g</span></div>
+                         <div className="flex flex-col items-center"><span className="text-[9px] text-teal-400 font-bold mb-0.5">희석제({isBaseMetallic ? '30%' : '20%'})</span><span className="font-black text-teal-400">{formatWeight(parseFloat(totalBaseWeight) * (isBaseMetallic ? 0.3 : 0.2))}g</span></div>
                          <span className="text-slate-600 font-black">=</span>
                          <div className="flex flex-col items-end"><span className="text-[9px] text-emerald-500 font-bold mb-0.5">총 중량</span><span className="font-black text-emerald-400 text-sm md:text-base">{formatWeight(parseFloat(totalBaseWeight) * (isBaseMetallic ? 1.3 : 1.2))}g</span></div>
                      </div>
@@ -2478,7 +2541,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
                      <div className="flex items-center justify-between text-xs md:text-sm">
                          <div className="flex flex-col items-start"><span className="text-[9px] text-slate-500 font-bold mb-0.5">순수 펄</span><span className="font-black text-white">{totalPearlWeight}g</span></div>
                          <span className="text-slate-600 font-black">+</span>
-                         <div className="flex flex-col items-center"><span className="text-[9px] text-teal-400 font-bold mb-0.5">WR-10 희석제(30%)</span><span className="font-black text-teal-400">{formatWeight(parseFloat(totalPearlWeight) * 0.3)}g</span></div>
+                         <div className="flex flex-col items-center"><span className="text-[9px] text-teal-400 font-bold mb-0.5">희석제(30%)</span><span className="font-black text-teal-400">{formatWeight(parseFloat(totalPearlWeight) * 0.3)}g</span></div>
                          <span className="text-slate-600 font-black">=</span>
                          <div className="flex flex-col items-end"><span className="text-[9px] text-emerald-500 font-bold mb-0.5">총 중량</span><span className="font-black text-emerald-400 text-sm md:text-base">{formatWeight(parseFloat(totalPearlWeight) * 1.3)}g</span></div>
                      </div>
