@@ -903,6 +903,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
   const [activeGuideTab, setActiveGuideTab] = useState<'theory'|'spectrum'|'effect'|'special'|'clear'>('theory');
   const [wqMapGroup, setWqMapGroup] = useState<'ALL'|'RED_ORANGE'|'YELLOW_GOLD'|'GREEN'|'BLUE_VIOLET'|'WHITE_BLACK'|'SILVER'>('ALL');
   const [wqSelectedCode, setWqSelectedCode] = useState<string>('Q-0130');
+  const guideScrollRef = useRef<HTMLDivElement | null>(null);
   
   const [zoomedImage, setZoomedImage] = useState<any>(null);
   const [imgScale, setImgScale] = useState(1);
@@ -2139,7 +2140,15 @@ const handleCreatePost = async (e: React.FormEvent) => {
             <div className="p-3 shrink-0 bg-slate-50 border-b border-slate-200">
               <h3 className="text-xs font-black mb-2 flex justify-between items-center text-slate-800">
                 <span className="flex items-center"><Target size={14} className="mr-1 text-teal-600"/> 📘 마스터 기술자료실 (Visual Guide)</span>
-                <button onClick={() => setIsConfiguratorOpen(true)} className="text-[10px] px-2.5 py-1.5 rounded-lg bg-teal-600 text-white font-bold flex items-center hover:bg-teal-700 transition-colors shadow-sm"><Maximize size={10} className="mr-1"/>먼셀 믹싱 랩</button>
+                <div className="flex items-center gap-1">
+                  {activeGuideTab !== 'clear' && (
+                    <>
+                      <button type="button" onClick={() => guideScrollRef.current?.scrollBy({ top: -260, behavior: 'smooth' })} className="text-[10px] px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-black transition-colors" title="자료실 위로 스크롤">▲ 위로</button>
+                      <button type="button" onClick={() => guideScrollRef.current?.scrollBy({ top: 260, behavior: 'smooth' })} className="text-[10px] px-2 py-1 rounded-lg bg-teal-100 hover:bg-teal-200 text-teal-800 font-black transition-colors" title="자료실 아래로 스크롤">▼ 아래로</button>
+                    </>
+                  )}
+                  <button onClick={() => setIsConfiguratorOpen(true)} className="text-[10px] px-2.5 py-1.5 rounded-lg bg-teal-600 text-white font-bold flex items-center hover:bg-teal-700 transition-colors shadow-sm"><Maximize size={10} className="mr-1"/>먼셀 믹싱 랩</button>
+                </div>
               </h3>
               
               <div className="flex border-b border-teal-200 bg-slate-50">
@@ -2160,7 +2169,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
               </div>
 
             ) : (
-              <div className="flex-1 overflow-y-auto custom-scrollbar space-y-3 pr-0.5">
+              <div ref={guideScrollRef} className="flex-1 max-h-[520px] overflow-y-auto custom-scrollbar space-y-3 pr-1.5">
                 {activeGuideTab === 'theory' && (
                   <div className="space-y-3 animate-in fade-in">
                     <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-2">
@@ -2276,7 +2285,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
                             <button key={k} type="button" onClick={() => setWqMapGroup(k as any)} className={`px-2 py-1 rounded text-[10px] font-black border ${wqMapGroup === k ? 'bg-teal-600 text-white border-teal-700' : 'bg-slate-50 text-slate-600 border-slate-200'}`}>{lbl}</button>
                           ))}
                         </div>
-                        <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto custom-scrollbar p-1 bg-slate-50 rounded-lg border border-slate-200">
+                        <div className="flex flex-wrap gap-1 max-h-36 overflow-y-auto custom-scrollbar p-1 bg-slate-50 rounded-lg border border-slate-200">
                           {filteredMapItems.map(it => (
                             <button key={it.code} type="button" onClick={() => setWqSelectedCode(it.code || '')} className={`px-2 py-0.5 rounded text-[10px] font-bold border ${selItem?.code === it.code ? 'bg-teal-700 text-white border-teal-800' : 'bg-white text-slate-700 border-slate-200 hover:border-teal-400'}`}>
                               {it.code}
@@ -2325,7 +2334,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
                         <h4 className="font-black text-xs text-red-700">⚠️ 특수 조색제 및 원문 사용 제한 정리</h4>
                         <a href="/waterq_guide/Water-Q_조색제특성.pdf#page=10" target="_blank" rel="noreferrer" className="text-[10px] text-teal-700 underline font-black">조색제특성 PDF p.10~12 ↗</a>
                       </div>
-                      <div className="space-y-1.5 max-h-56 overflow-y-auto custom-scrollbar text-[11px]">
+                      <div className="space-y-1.5 text-[11px]">
                         {Object.values(WATERQ_DB).filter(it => it.restrictions && Object.keys(it.restrictions).length > 0).map(it => (
                           <div key={it.code} className="p-2 rounded-lg bg-red-50/40 border border-red-100 flex flex-col gap-0.5">
                             <div className="flex justify-between items-center">
