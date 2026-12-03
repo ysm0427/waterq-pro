@@ -2143,8 +2143,8 @@ const handleCreatePost = async (e: React.FormEvent) => {
                 <div className="flex items-center gap-1">
                   {activeGuideTab !== 'clear' && (
                     <>
-                      <button type="button" onClick={() => guideScrollRef.current?.scrollBy({ top: -260, behavior: 'smooth' })} className="text-[10px] px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-black transition-colors" title="자료실 위로 스크롤">▲ 위로</button>
-                      <button type="button" onClick={() => guideScrollRef.current?.scrollBy({ top: 260, behavior: 'smooth' })} className="text-[10px] px-2 py-1 rounded-lg bg-teal-100 hover:bg-teal-200 text-teal-800 font-black transition-colors" title="자료실 아래로 스크롤">▼ 아래로</button>
+                      <button type="button" onClick={() => guideScrollRef.current?.scrollBy({ top: -320, behavior: 'smooth' })} className="text-[10px] px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 font-black transition-colors" title="자료실 위로 스크롤">▲ 위로</button>
+                      <button type="button" onClick={() => guideScrollRef.current?.scrollBy({ top: 320, behavior: 'smooth' })} className="text-[10px] px-2 py-1 rounded-lg bg-teal-100 hover:bg-teal-200 text-teal-800 font-black transition-colors" title="자료실 아래로 스크롤">▼ 아래로</button>
                     </>
                   )}
                   <button onClick={() => setIsConfiguratorOpen(true)} className="text-[10px] px-2.5 py-1.5 rounded-lg bg-teal-600 text-white font-bold flex items-center hover:bg-teal-700 transition-colors shadow-sm"><Maximize size={10} className="mr-1"/>먼셀 믹싱 랩</button>
@@ -2169,7 +2169,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
               </div>
 
             ) : (
-              <div ref={guideScrollRef} className="flex-1 max-h-[520px] overflow-y-auto custom-scrollbar space-y-3 pr-1.5">
+              <div ref={guideScrollRef} className="h-[460px] md:h-[540px] overflow-y-scroll custom-scrollbar space-y-3 pr-2 pb-8">
                 {activeGuideTab === 'theory' && (
                   <div className="space-y-3 animate-in fade-in">
                     <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-2">
