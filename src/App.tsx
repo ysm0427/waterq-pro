@@ -869,7 +869,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
   
   const [memoModal, setMemoModal] = useState<{isOpen: boolean, id: string, code: string, isPearl: boolean, text: string, history: string[]}>({isOpen: false, id: '', code: '', isPearl: false, text: '', history: []});
 
-  const [activeTab, setActiveTab] = useState<'WT'|'PP'|'CANDY'>('WT');
+  const [activeTab, setActiveTab] = useState<'SOLID'|'METALLIC'|'PEARL'|'BINDER'|'ALL'>('SOLID');
   
   const [isGlossaryModalOpen, setIsGlossaryModalOpen] = useState(false);
   const [isProcessOpen, setIsProcessOpen] = useState(false);
@@ -939,10 +939,11 @@ const handleCreatePost = async (e: React.FormEvent) => {
   const activeCodes = [...toners, ...pearlToners, ...(isCandyCoatMode && candyCode ? [{code: candyCode}] : [])].map(t => t.code).filter(c => c !== '');
   
   const sortedCatalog = [...catalogData].filter(item => {
-    const code = item.code;
-    if (activeTab === 'CANDY') return code.startsWith('90');
-    if (activeTab === 'PP') return code.startsWith('PP');
-    return !code.startsWith('90') && !code.startsWith('PP'); 
+    if (activeTab === 'SOLID') return item.type === 'solid';
+    if (activeTab === 'METALLIC') return item.type === 'metallic';
+    if (activeTab === 'PEARL') return item.type === 'pearl';
+    if (activeTab === 'BINDER') return item.type === 'binder';
+    return true;
   }).sort((a, b) => { 
       const aActive = activeCodes.includes(a.code); const bActive = activeCodes.includes(b.code); 
       if (aActive && !bActive) return -1; if (!aActive && bActive) return 1; return 0; 
@@ -1118,10 +1119,10 @@ const handleCreatePost = async (e: React.FormEvent) => {
     const pearlTotal = pearlToners.reduce((sum, t) => sum + safeNum(parseFloat(t.adjustedWeight)), 0);
     setTotalBaseWeight(formatWeight(baseTotal)); setTotalPearlWeight(formatWeight(pearlTotal));
     
-    const finalTotal = baseTotal + (isThreeCoatMode ? pearlTotal : 0);
+    const baseRate = isBaseMetallic ? 0.3 : 0.2; const finalTotal = (baseTotal * (1 + baseRate)) + (isThreeCoatMode ? (pearlTotal * 1.3) : 0);
     setTotalFinalWeight(formatWeight(finalTotal));
     
-    const checkMetallic = (list: any[]) => list.some(t => { const type = WATERQ_DB[t.code]?.type || ''; return type !== 'solid' && type !== 'binder' && type !== '' && type !== 'candy'; });
+    const checkMetallic = (list: any[]) => list.some(t => { const type = (WATERQ_DB[t.code] || WATERQ_DB[resolveCode(t.code)])?.type || ''; return type !== 'solid' && type !== 'binder' && type !== '' && type !== 'candy'; });
     setIsBaseMetallic(checkMetallic(toners)); setIsPearlMetallic(checkMetallic(pearlToners));
   }, [toners, pearlToners, isThreeCoatMode]);
 
@@ -1197,13 +1198,34 @@ const handleCreatePost = async (e: React.FormEvent) => {
       setSnapshots([]); setCatalogSearch(''); setOemSearch(''); setAttachedImages([]);
   };
 
+  const resolveCode = (rawVal: string): string => {
+    const val = rawVal.toUpperCase().trim();
+    if (!val) return val;
+    if (shortcuts[val]) return shortcuts[val];
+    if (WATERQ_DB[val]) return val;
+    const withQ = val.startsWith('Q-') ? val : `Q-${val}`;
+    if (WATERQ_DB[withQ]) return withQ;
+    return val;
+  };
+
   const handleCodeChange = (id: string, newCode: string, isPearl = false) => {
-    const rawVal = newCode.toUpperCase(); const numOnly = rawVal.replace(/[^0-9]/g, ''); let finalCode = rawVal;
-    if (!WATERQ_DB[finalCode] && numOnly) {
-      if (WATERQ_DB[`WQ ${numOnly}`]) finalCode = `WQ ${numOnly}`;
-    } 
+    const val = newCode.toUpperCase().replace(/[^A-Z0-9-]/g, '');
     const setter = isPearl ? setPearlToners : setToners;
-    setter(prev => prev.map(toner => { if (toner.id === id) { if (WATERQ_DB[finalCode]) { setFocusTarget({ id: id, type: 'weight' }); } return { ...toner, code: finalCode }; } return toner; }));
+    let finalCode = val;
+    const numOnly = val.replace(/[^0-9]/g, '');
+    if (numOnly.length >= 4 && (WATERQ_DB[val] || shortcuts[val] || shortcuts[numOnly])) {
+      finalCode = shortcuts[val] || shortcuts[numOnly] || val;
+      setFocusTarget({ id, type: 'weight' });
+    }
+    setter(prev => prev.map(t => t.id === id ? { ...t, code: finalCode } : t));
+  };
+
+  const handleCodeBlur = (id: string, isPearl = false) => {
+    const setter = isPearl ? setPearlToners : setToners;
+    setter(prev => prev.map(t => {
+      if (t.id !== id || !t.code.trim()) return t;
+      return { ...t, code: resolveCode(t.code) };
+    }));
   };
 
   const handleWeightInputChange = (id: string, rawValue: string, isPearl = false) => {
@@ -1235,11 +1257,11 @@ const handleCreatePost = async (e: React.FormEvent) => {
   const toggleExpand = (id: string, isPearl: boolean) => { const setter = isPearl ? setPearlToners : setToners; setter(prev => prev.map(t => t.id === id ? { ...t, isExpanded: !t.isExpanded } : t)); };
 
   const generateShareText = () => {
-    let baseListText = toners.filter(t => t.code).map(t => "  - " + t.code + " (" + (WATERQ_DB[t.code]?.role || '미지정') + "): " + formatWeight(t.adjustedWeight) + "g").join('\n'); 
-    let resultText = "[조색 배합 지시서]\n================================\n📅 등록날짜: " + registrationDate + "\n🚗 차량번호: " + (vehicleNumber || '미지정') + "\n🚙 브랜드: " + (carModel || '미지정') + "\n🎨 컬러코드: " + (targetColorCode || '미지정') + "\n🛠️ 작업내용: " + (jobDescription || '미지정') + "\n📌 특이사항: " + (specialNotes || '없음') + "\n================================\n\n[▼ 베이스 코트]\n" + (baseListText || '  (데이터 없음)') + "\n--------------------------------\n▶ 베이스 총 중량(바인더/희석제 0%): " + formatWeight(parseFloat(totalBaseWeight)) + "g\n\n";
+    let baseListText = toners.filter(t => t.code).map(t => "  - " + t.code + " (" + ((WATERQ_DB[t.code] || WATERQ_DB[resolveCode(t.code)])?.role || '미지정') + "): " + formatWeight(t.adjustedWeight) + "g").join('\n'); 
+    let resultText = "[조색 배합 지시서]\n================================\n📅 등록날짜: " + registrationDate + "\n🚗 차량번호: " + (vehicleNumber || '미지정') + "\n🚙 브랜드: " + (carModel || '미지정') + "\n🎨 컬러코드: " + (targetColorCode || '미지정') + "\n🛠️ 작업내용: " + (jobDescription || '미지정') + "\n📌 특이사항: " + (specialNotes || '없음') + "\n================================\n\n[▼ 베이스 코트]\n" + (baseListText || '  (데이터 없음)') + "\n--------------------------------\n▶ 베이스 총 중량(WR-10 희석제 포함): " + formatWeight(parseFloat(totalBaseWeight) * (isBaseMetallic ? 1.3 : 1.2)) + "g\n\n";
     if (isThreeCoatMode) {
-        let pearlListText = pearlToners.filter(t => t.code).map(t => "  - " + t.code + " (" + (WATERQ_DB[t.code]?.role || '미지정') + "): " + formatWeight(t.adjustedWeight) + "g").join('\n'); 
-        resultText += "[▼ 펄 코트]\n" + (pearlListText || '  (데이터 없음)') + "\n--------------------------------\n▶ 펄 코트 총 중량(바인더/희석제 0%): " + formatWeight(parseFloat(totalPearlWeight)) + "g\n\n";
+        let pearlListText = pearlToners.filter(t => t.code).map(t => "  - " + t.code + " (" + ((WATERQ_DB[t.code] || WATERQ_DB[resolveCode(t.code)])?.role || '미지정') + "): " + formatWeight(t.adjustedWeight) + "g").join('\n'); 
+        resultText += "[▼ 펄 코트]\n" + (pearlListText || '  (데이터 없음)') + "\n--------------------------------\n▶ 펄 코트 총 중량(WR-10 희석제 30% 포함): " + formatWeight(parseFloat(totalPearlWeight) * 1.3) + "g\n\n";
     }
     if (isCandyCoatMode) { resultText += `[▼ 캔디 코트]\n  - ${candyCode || '첨가제'}: ${candyAdditive}g\n  - 클리어(7500): ${candyClear}g\n  - 경화제(7205): ${candyHardener}g\n  - 신너: ${candyThinner}g\n\n`; }
     if (isClearCoatMode) {
@@ -1718,7 +1740,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
             <div className="space-y-2">
               <div className="text-xs font-black text-slate-400 flex justify-between border-b pb-1"><span>▼ 베이스 원색 리스트 (Ground Coat)</span></div>
               {toners.map((toner) => {
-                const info = WATERQ_DB[toner.code] || { role: '', type: 'solid', face: '#e2e8f0', flop: '#e2e8f0', desc: '' };
+                const resolvedWqCode = WATERQ_DB[toner.code] ? toner.code : resolveCode(toner.code); const info = WATERQ_DB[resolvedWqCode] || { role: '', type: 'solid', face: '#e2e8f0', flop: '#e2e8f0', desc: '' };
                 const isEffect = info.type !== 'solid' && info.type !== 'binder' && info.type !== 'candy';
                 return (
                   <div key={toner.id} className="flex flex-col bg-slate-50 hover:bg-teal-50/50 p-2.5 rounded-xl border border-slate-200 shadow-sm transition-colors">
@@ -1739,7 +1761,8 @@ const handleCreatePost = async (e: React.FormEvent) => {
                           ref={el => { codeRefs.current[toner.id] = el; }} 
                           value={toner.code.replace('WT ', '').replace('PP ', '')} 
                           onChange={e => handleCodeChange(toner.id, e.target.value, false)} 
-                          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setFocusTarget({ id: toner.id, type: 'weight' }); } }}
+                          onBlur={() => handleCodeBlur(toner.id, false)}
+                          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleCodeBlur(toner.id, false); setFocusTarget({ id: toner.id, type: 'weight' }); } }}
                           type="text"
                           inputMode="decimal" 
                           pattern="[0-9]*" 
@@ -2001,7 +2024,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
               <div className="pt-4 mt-4 border-t border-purple-200 space-y-2 pb-8">
                 <div className="text-xs font-black text-purple-700 flex justify-between border-b pb-1"><span>▼ 펄 코트 (Mid Coat)</span></div>
                 {pearlToners.map((toner) => {
-                  const info = WATERQ_DB[toner.code] || { role: '', type: 'solid', face: '#e2e8f0', flop: '#e2e8f0', desc: '' };
+                  const resolvedWqCode = WATERQ_DB[toner.code] ? toner.code : resolveCode(toner.code); const info = WATERQ_DB[resolvedWqCode] || { role: '', type: 'solid', face: '#e2e8f0', flop: '#e2e8f0', desc: '' };
                   const isEffect = info.type !== 'solid' && info.type !== 'binder' && info.type !== 'candy';
                   return (
                     <div key={toner.id} className="flex flex-col bg-purple-50 p-2.5 rounded-xl border border-purple-200 shadow-sm transition-colors hover:bg-purple-100/50">
@@ -2021,7 +2044,8 @@ const handleCreatePost = async (e: React.FormEvent) => {
                             ref={el => { codeRefs.current[toner.id] = el; }} 
                             value={toner.code.replace('WT ', '').replace('PP ', '')} 
                             onChange={e => handleCodeChange(toner.id, e.target.value, true)} 
-                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); setFocusTarget({ id: toner.id, type: 'weight' }); } }}
+                            onBlur={() => handleCodeBlur(toner.id, true)}
+                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleCodeBlur(toner.id, true); setFocusTarget({ id: toner.id, type: 'weight' }); } }}
                             type="text" 
                             inputMode="decimal"
                             pattern="[0-9]*"
@@ -2144,15 +2168,17 @@ const handleCreatePost = async (e: React.FormEvent) => {
         </div>
       </div>
           <div className="flex flex-col h-full bg-slate-100">
-            <div className="flex bg-slate-900 shrink-0 border-b border-slate-700">
-                    <button onClick={()=>{setActiveTab('WT'); setCatalogSearch('');}} className={`flex-1 py-3 text-sm font-black transition-colors ${activeTab === 'WT' ? 'bg-teal-600 text-white' : 'text-slate-400 hover:text-slate-200'}`}>💧 WT (액상)</button>
-                    <button onClick={()=>{setActiveTab('PP'); setCatalogSearch('');}} className={`flex-1 py-3 text-sm font-black transition-colors ${activeTab === 'PP' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-slate-200'}`}>🌬️ PP (분말)</button>
-                    <button onClick={()=>{setActiveTab('CANDY'); setCatalogSearch('');}} className={`flex-1 py-3 text-sm font-black transition-colors ${activeTab === 'CANDY' ? 'bg-yellow-500 text-slate-900' : 'text-slate-400 hover:text-slate-200'}`}>🍬 CANDY</button>
+            <div className="flex flex-wrap sm:flex-nowrap bg-slate-900 shrink-0 border-b border-slate-700">
+                    <button onClick={()=>{setActiveTab('SOLID'); setCatalogSearch('');}} className={`flex-1 py-3 px-2 text-xs font-black transition-colors whitespace-nowrap ${activeTab === 'SOLID' ? 'bg-teal-600 text-white' : 'text-slate-400 hover:text-slate-200'}`}>💧 솔리드 (원색)</button>
+                    <button onClick={()=>{setActiveTab('METALLIC'); setCatalogSearch('');}} className={`flex-1 py-3 px-2 text-xs font-black transition-colors whitespace-nowrap ${activeTab === 'METALLIC' ? 'bg-slate-600 text-white' : 'text-slate-400 hover:text-slate-200'}`}>🥈 메탈릭 (실버)</button>
+                    <button onClick={()=>{setActiveTab('PEARL'); setCatalogSearch('');}} className={`flex-1 py-3 px-2 text-xs font-black transition-colors whitespace-nowrap ${activeTab === 'PEARL' ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-slate-200'}`}>✨ 펄 / 마이카</button>
+                    <button onClick={()=>{setActiveTab('BINDER'); setCatalogSearch('');}} className={`flex-1 py-3 px-2 text-xs font-black transition-colors whitespace-nowrap ${activeTab === 'BINDER' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-slate-200'}`}>🧪 바인더 / 특수</button>
+                    <button onClick={()=>{setActiveTab('ALL'); setCatalogSearch('');}} className={`flex-1 py-3 px-2 text-xs font-black transition-colors whitespace-nowrap ${activeTab === 'ALL' ? 'bg-teal-700 text-white' : 'text-slate-400 hover:text-slate-200'}`}>📋 전체 (96종)</button>
                 </div>
                 
                 <div className="p-3 bg-slate-800 border-b border-slate-700 flex flex-col sm:flex-row shrink-0 gap-2">
                     <div className="relative flex-1">
-                        <input type="text" value={catalogSearch} onChange={e=>setCatalogSearch(e.target.value.toUpperCase())} placeholder="조색제(WT/PP) 번호 검색" className="w-full bg-slate-900 border border-slate-600 text-white text-xs px-2.5 py-2 rounded-lg pl-8 focus:outline-none focus:border-teal-500 transition-colors" />
+                        <input type="text" value={catalogSearch} onChange={e=>setCatalogSearch(e.target.value.toUpperCase())} placeholder="안료명 / 품번 (예: 7800, 9200, 마이카) 검색" className="w-full bg-slate-900 border border-slate-600 text-white text-xs px-2.5 py-2 rounded-lg pl-8 focus:outline-none focus:border-teal-500 transition-colors" />
                         <Search size={14} className="absolute left-2.5 top-2.5 text-slate-400" />
                     </div>
                     <div className="relative flex-1">
@@ -2162,7 +2188,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
                 </div>
                 
                 <div className="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-3">
-                    {activeTab === 'CANDY' && (
+                    {activeTab === 'BINDER' && (
                         <div className="mb-4 bg-yellow-50 border border-yellow-300 p-4 rounded-xl shadow-sm">
                            <h4 className="text-sm font-black text-yellow-800 mb-2">⚠️ 퍼마솔리드 캔디 6단계 시공 및 3대 철칙</h4>
                            <ul className="text-xs text-yellow-700 space-y-1.5 font-bold">
@@ -2235,9 +2261,9 @@ const handleCreatePost = async (e: React.FormEvent) => {
                      <div className="flex items-center justify-between text-xs md:text-sm">
                          <div className="flex flex-col items-start"><span className="text-[9px] text-slate-500 font-bold mb-0.5">순수 안료</span><span className="font-black text-white">{totalBaseWeight}g</span></div>
                          <span className="text-slate-600 font-black">+</span>
-                         <div className="flex flex-col items-center"><span className="text-[9px] text-teal-400 font-bold mb-0.5">바인더/희석제: 0% (추후 적용 예정)</span><span className="font-black text-teal-400">0g</span></div>
+                         <div className="flex flex-col items-center"><span className="text-[9px] text-teal-400 font-bold mb-0.5">WR-10 희석제({isBaseMetallic ? '30%' : '20%'})</span><span className="font-black text-teal-400">{formatWeight(parseFloat(totalBaseWeight) * (isBaseMetallic ? 0.3 : 0.2))}g</span></div>
                          <span className="text-slate-600 font-black">=</span>
-                         <div className="flex flex-col items-end"><span className="text-[9px] text-emerald-500 font-bold mb-0.5">총 중량</span><span className="font-black text-emerald-400 text-sm md:text-base">{formatWeight(parseFloat(totalBaseWeight))}g</span></div>
+                         <div className="flex flex-col items-end"><span className="text-[9px] text-emerald-500 font-bold mb-0.5">총 중량</span><span className="font-black text-emerald-400 text-sm md:text-base">{formatWeight(parseFloat(totalBaseWeight) * (isBaseMetallic ? 1.3 : 1.2))}g</span></div>
                      </div>
                   </div>
                   {isThreeCoatMode && (
@@ -2246,9 +2272,9 @@ const handleCreatePost = async (e: React.FormEvent) => {
                      <div className="flex items-center justify-between text-xs md:text-sm">
                          <div className="flex flex-col items-start"><span className="text-[9px] text-slate-500 font-bold mb-0.5">순수 펄</span><span className="font-black text-white">{totalPearlWeight}g</span></div>
                          <span className="text-slate-600 font-black">+</span>
-                         <div className="flex flex-col items-center"><span className="text-[9px] text-teal-400 font-bold mb-0.5">바인더/희석제: 0% (추후 적용 예정)</span><span className="font-black text-teal-400">0g</span></div>
+                         <div className="flex flex-col items-center"><span className="text-[9px] text-teal-400 font-bold mb-0.5">WR-10 희석제(30%)</span><span className="font-black text-teal-400">{formatWeight(parseFloat(totalPearlWeight) * 0.3)}g</span></div>
                          <span className="text-slate-600 font-black">=</span>
-                         <div className="flex flex-col items-end"><span className="text-[9px] text-emerald-500 font-bold mb-0.5">총 중량</span><span className="font-black text-emerald-400 text-sm md:text-base">{formatWeight(parseFloat(totalPearlWeight))}g</span></div>
+                         <div className="flex flex-col items-end"><span className="text-[9px] text-emerald-500 font-bold mb-0.5">총 중량</span><span className="font-black text-emerald-400 text-sm md:text-base">{formatWeight(parseFloat(totalPearlWeight) * 1.3)}g</span></div>
                      </div>
                   </div>
                   )}
