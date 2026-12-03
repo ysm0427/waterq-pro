@@ -331,18 +331,40 @@ export const getBadgeClass = (title: string) => {
   return "bg-slate-50 text-slate-700 border-slate-300 shadow-sm";
 };
 
+export const getVisualChipColors = (code: string, role: string, type: string): { face: string; flop: string } => {
+  const r = (role || '').toLowerCase();
+  const c = (code || '').toUpperCase();
+  if (r.includes('바인더') || r.includes('첨가') || r.includes('플립플롭') || type === 'binder') {
+    if (c.includes('7450') || r.includes('플립플롭')) return { face: '#7c3aed', flop: '#0d9488' };
+    return { face: '#e2e8f0', flop: '#cbd5e1' };
+  }
+  if (r.includes('화이트') || r.includes('백') || r.includes('white')) return { face: '#f8fafc', flop: '#cbd5e1' };
+  if (r.includes('블랙') || r.includes('흑') || r.includes('black')) return { face: '#1e293b', flop: '#090d16' };
+  if (r.includes('실버') || r.includes('알루미늄') || r.includes('metallic') || type === 'metallic') return { face: '#cbd5e1', flop: '#64748b' };
+  if (r.includes('골드') || r.includes('gold')) return { face: '#eab308', flop: '#a16207' };
+  if (r.includes('오렌지') || r.includes('orange') || r.includes('amber')) return { face: '#f97316', flop: '#c2410c' };
+  if (r.includes('옐로우') || r.includes('황') || r.includes('yellow') || r.includes('ochre')) return { face: '#facc15', flop: '#ca8a04' };
+  if (r.includes('레드') || r.includes('마젠타') || r.includes('적') || r.includes('마룬') || r.includes('red') || r.includes('maroon') || r.includes('magenta')) return { face: '#dc2626', flop: '#7f1d1d' };
+  if (r.includes('바이올렛') || r.includes('보라') || r.includes('violet') || r.includes('purple')) return { face: '#7c3aed', flop: '#4c1d95' };
+  if (r.includes('그린') || r.includes('녹') || r.includes('에메랄드') || r.includes('green')) return { face: '#16a34a', flop: '#14532d' };
+  if (r.includes('블루') || r.includes('청') || r.includes('blue') || r.includes('cyan')) return { face: '#2563eb', flop: '#1e3a8a' };
+  return { face: '#94a3b8', flop: '#475569' };
+};
+
 export const getTonerDetailBackground = (code: string, role: string, angle: string) => {
-  const r = role || ''; let h = 0; let s = 0; let baseL = 50;
+  const r = (role || '').toLowerCase(); let h = 0; let s = 0; let baseL = 50;
   if (code.includes('144')) { h = 215; s = 85; baseL = 35; } 
-  else if (r.includes('블루') || r.includes('청')) { h = 210; s = 80; baseL = 40; }
-  else if (r.includes('레드') || r.includes('마젠타') || r.includes('적') || r.includes('마룬') || r.includes('캔디')) { h = 350; s = 80; baseL = 40; }
-  else if (r.includes('그린') || r.includes('녹') || r.includes('에메랄드')) { h = 150; s = 80; baseL = 35; }
-  else if (r.includes('옐로우') || r.includes('황') || r.includes('오렌지')) { h = 45; s = 80; baseL = 50; }
-  else if (r.includes('화이트') || r.includes('백')) { h = 0; s = 0; baseL = 90; }
-  else if (r.includes('블랙') || r.includes('흑')) { h = 0; s = 0; baseL = 15; }
-  else if (r.includes('실버') || r.includes('알루미늄') || code.includes('400')) { h = 210; s = 10; baseL = 60; }
-  else { h=0; s=0; baseL=95; } 
-  const isMetallic = isTonerMetallic(r) || code.includes('400');
+  else if (r.includes('블루') || r.includes('청') || r.includes('blue')) { h = 215; s = 80; baseL = 42; }
+  else if (r.includes('바이올렛') || r.includes('보라') || r.includes('violet') || r.includes('purple')) { h = 265; s = 75; baseL = 42; }
+  else if (r.includes('레드') || r.includes('마젠타') || r.includes('적') || r.includes('마룬') || r.includes('캔디') || r.includes('red') || r.includes('maroon')) { h = 352; s = 78; baseL = 42; }
+  else if (r.includes('그린') || r.includes('녹') || r.includes('에메랄드') || r.includes('green')) { h = 148; s = 72; baseL = 36; }
+  else if (r.includes('오렌지') || r.includes('orange')) { h = 25; s = 88; baseL = 48; }
+  else if (r.includes('옐로우') || r.includes('황') || r.includes('골드') || r.includes('yellow') || r.includes('gold')) { h = 44; s = 85; baseL = 48; }
+  else if (r.includes('화이트') || r.includes('백') || r.includes('white')) { h = 0; s = 0; baseL = 88; }
+  else if (r.includes('블랙') || r.includes('흑') || r.includes('black')) { h = 0; s = 0; baseL = 16; }
+  else if (r.includes('실버') || r.includes('알루미늄') || r.includes('metallic') || code.includes('400')) { h = 210; s = 12; baseL = 58; }
+  else { h=210; s=10; baseL=65; } 
+  const isMetallic = isTonerMetallic(r) || r.includes('metallic') || code.includes('400');
   if (angle === 'face') {
     const l = isMetallic ? Math.min(100, baseL + 25) : Math.min(100, baseL + 10);
     return `radial-gradient(circle at 40% 40%, hsl(${h}, ${s}%, ${Math.min(100, l+20)}%) 0%, hsl(${h}, ${s}%, ${l}%) 60%, hsl(${h}, ${s}%, ${Math.max(0, l-15)}%) 100%)`;
@@ -943,6 +965,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
   const activeCodes = [...toners, ...pearlToners, ...(isCandyCoatMode && candyCode ? [{code: candyCode}] : [])].map(t => t.code).filter(c => c !== '');
   
   const sortedCatalog = [...catalogData].filter(item => {
+    if (catalogSearch.trim() !== '') return true;
     if (activeTab === 'SOLID') return item.type === 'solid';
     if (activeTab === 'METALLIC') return item.type === 'metallic';
     if (activeTab === 'PEARL') return item.type === 'pearl';
@@ -955,8 +978,10 @@ const handleCreatePost = async (e: React.FormEvent) => {
       const searchTxt = catalogSearch.toUpperCase();
       if (!searchTxt.trim()) return true;
       const searchTerms = searchTxt.split(/\s+/).filter(Boolean);
-      const fullString = `${String(item.code || '')} ${String(item.role || '')} ${String(item.desc || '')}`.toUpperCase();
-      return searchTerms.every(term => fullString.includes(term));
+      const codeStr = String(item.code || '').toUpperCase();
+      const strippedNum = codeStr.replace(/[^0-9]/g, '').replace(/^0+/, '');
+      const fullString = `${codeStr} ${strippedNum} ${String(item.role || '')} ${String(item.desc || '')}`.toUpperCase();
+      return searchTerms.every(term => fullString.includes(term) || (shortcuts[term] && shortcuts[term] === codeStr));
   });
 
   const filteredOemColors = WATERQ_OEM_COLORS.filter(c => {
@@ -1775,25 +1800,23 @@ const handleCreatePost = async (e: React.FormEvent) => {
                   <div key={toner.id} className="flex flex-col bg-slate-50 hover:bg-teal-50/50 p-2.5 rounded-xl border border-slate-200 shadow-sm transition-colors">
                     
                     <div className="flex items-center w-full gap-2">
-                      <button 
-                           type="button"
-                           className="flex w-[50px] h-[36px] rounded shadow-sm border border-slate-300 overflow-hidden shrink-0 cursor-pointer relative focus:outline-none focus:ring-2 focus:ring-teal-400" 
-                           onClick={() => setMemoModal({isOpen: true, id: toner.id, code: toner.code, isPearl: false, text: toner.memo || '', history: toner.history || []})}
-                           title="메모 및 히스토리 보기"
-                      >
-                           {!info.face && !info.flop ? (
-                             <div className="w-full h-full bg-gradient-to-br from-slate-100 via-teal-50/40 to-slate-200 flex flex-col items-center justify-center gap-0.5 text-slate-500">
-                               <Palette size={12} className="text-teal-600/80" />
-                               <span className="text-[8px] font-black leading-none tracking-tight">도표참고</span>
-                             </div>
-                           ) : (
-                             <>
-                               <div className="flex-1" style={getCachedTexture(info.type, info.face || '#e2e8f0', info.flop || '#e2e8f0', isEffect)}></div>
-                               <div className="flex-1 border-l border-slate-300" style={{ background: `linear-gradient(135deg, ${info.face || '#e2e8f0'} 0%, ${isEffect ? (info.flop || '#e2e8f0') : 'rgba(0,0,0,0.2)'} 100%)` }}></div>
-                             </>
-                           )}
-                           {toner.memo && <div className="absolute -top-1.5 -right-1.5 bg-yellow-400 w-4 h-4 rounded-full border-2 border-white shadow-md z-20"></div>}
-                      </button>
+                      {(() => {
+                        const refColors = getVisualChipColors(resolvedWqCode, info.role, info.type);
+                        const chipFace = info.face || (toner.code ? refColors.face : '#e2e8f0');
+                        const chipFlop = info.flop || (toner.code ? refColors.flop : '#cbd5e1');
+                        return (
+                          <button 
+                               type="button"
+                               className="flex w-[50px] h-[36px] rounded shadow-sm border border-slate-300 overflow-hidden shrink-0 cursor-pointer relative focus:outline-none focus:ring-2 focus:ring-teal-400" 
+                               onClick={() => setMemoModal({isOpen: true, id: toner.id, code: toner.code, isPearl: false, text: toner.memo || '', history: toner.history || []})}
+                               title="메모 및 히스토리 보기 (참고 색상 · 실측 HEX 미등록)"
+                          >
+                               <div className="flex-1" style={getCachedTexture(info.type, chipFace, chipFlop, isEffect)}></div>
+                               <div className="flex-1 border-l border-slate-300" style={{ background: `linear-gradient(135deg, ${chipFace} 0%, ${isEffect ? chipFlop : 'rgba(0,0,0,0.22)'} 100%)` }}></div>
+                               {toner.memo && <div className="absolute -top-1.5 -right-1.5 bg-yellow-400 w-4 h-4 rounded-full border-2 border-white shadow-md z-20"></div>}
+                          </button>
+                        );
+                      })()}
                       
                       <input 
                           ref={el => { codeRefs.current[toner.id] = el; }} 
@@ -2081,25 +2104,23 @@ const handleCreatePost = async (e: React.FormEvent) => {
                   return (
                     <div key={toner.id} className="flex flex-col bg-purple-50 p-2.5 rounded-xl border border-purple-200 shadow-sm transition-colors hover:bg-purple-100/50">
                         <div className="flex items-center w-full gap-2">
-                        <button 
-                             type="button"
-                             className="flex w-[50px] h-[36px] rounded shadow-sm border border-slate-300 overflow-hidden shrink-0 cursor-pointer relative focus:outline-none focus:ring-2 focus:ring-purple-400" 
-                             onClick={() => setMemoModal({isOpen: true, id: toner.id, code: toner.code, isPearl: true, text: toner.memo || '', history: toner.history || []})}
-                             title="메모 및 히스토리 보기"
-                        >
-                             {!info.face && !info.flop ? (
-                               <div className="w-full h-full bg-gradient-to-br from-slate-100 via-purple-50/50 to-slate-200 flex flex-col items-center justify-center gap-0.5 text-slate-500">
-                                 <Palette size={12} className="text-purple-600/80" />
-                                 <span className="text-[8px] font-black leading-none tracking-tight">도표참고</span>
-                               </div>
-                             ) : (
-                               <>
-                                 <div className="flex-1" style={getCachedTexture(info.type, info.face || '#e2e8f0', info.flop || '#e2e8f0', isEffect)}></div>
-                                 <div className="flex-1 border-l border-slate-300" style={{ background: `linear-gradient(135deg, ${info.face || '#e2e8f0'} 0%, ${isEffect ? (info.flop || '#e2e8f0') : 'rgba(0,0,0,0.2)'} 100%)` }}></div>
-                               </>
-                             )}
-                             {toner.memo && <div className="absolute -top-1.5 -right-1.5 bg-yellow-400 w-4 h-4 rounded-full border-2 border-white shadow-md z-20"></div>}
-                        </button>
+                        {(() => {
+                          const refColors = getVisualChipColors(resolvedWqCode, info.role, info.type);
+                          const chipFace = info.face || (toner.code ? refColors.face : '#e2e8f0');
+                          const chipFlop = info.flop || (toner.code ? refColors.flop : '#cbd5e1');
+                          return (
+                            <button 
+                                 type="button"
+                                 className="flex w-[50px] h-[36px] rounded shadow-sm border border-slate-300 overflow-hidden shrink-0 cursor-pointer relative focus:outline-none focus:ring-2 focus:ring-purple-400" 
+                                 onClick={() => setMemoModal({isOpen: true, id: toner.id, code: toner.code, isPearl: true, text: toner.memo || '', history: toner.history || []})}
+                                 title="메모 및 히스토리 보기 (참고 색상 · 실측 HEX 미등록)"
+                            >
+                                 <div className="flex-1" style={getCachedTexture(info.type, chipFace, chipFlop, isEffect)}></div>
+                                 <div className="flex-1 border-l border-slate-300" style={{ background: `linear-gradient(135deg, ${chipFace} 0%, ${isEffect ? chipFlop : 'rgba(0,0,0,0.22)'} 100%)` }}></div>
+                                 {toner.memo && <div className="absolute -top-1.5 -right-1.5 bg-yellow-400 w-4 h-4 rounded-full border-2 border-white shadow-md z-20"></div>}
+                            </button>
+                          );
+                        })()}
                         
                         <input 
                             ref={el => { codeRefs.current[toner.id] = el; }} 
@@ -2215,7 +2236,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
               </div>
 {/* 우측 마스터 기술자료실 및 카탈로그 영역 (높이 고정 원흉 h-52 제거, flex-1 적용) */}
           {/* 우측 마스터 기술자료실 및 카탈로그 영역 (높이 고정 원흉 h-52 제거, flex-1 적용) */}
-          <div className="p-3 flex-1 overflow-y-auto custom-scrollbar bg-slate-50/50 flex flex-col">
+          <div className="p-3 flex-1 min-h-0 overflow-hidden bg-slate-50/50 flex flex-col">
             {activeGuideTab === 'clear' ? (
               
               <div className="flex flex-col flex-1 animate-in fade-in overflow-hidden h-full">
@@ -2224,7 +2245,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
               </div>
 
             ) : (
-              <div ref={guideScrollRef} className="h-[460px] md:h-[540px] overflow-y-scroll custom-scrollbar space-y-3 pr-2 pb-8">
+              <div ref={guideScrollRef} className="flex-1 min-h-[380px] max-h-[540px] overflow-y-auto custom-scrollbar space-y-3 pr-2 pb-16">
                 {activeGuideTab === 'theory' && (
                   <div className="space-y-3 animate-in fade-in">
                     <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-2">
