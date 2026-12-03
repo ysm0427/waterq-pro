@@ -8,7 +8,7 @@ import {
   QrCode, Smartphone, Monitor, Link, Check, Users, Lock, ShieldCheck, Briefcase, MapPin, UserCheck, Hash, 
   ChevronLeft, ChevronRight, Loader2, Copy, Calculator 
 } from 'lucide-react';
-import { WATERQ_DB, shortcuts, PEARL_LEVELS, WATERQ_OEM_COLORS } from './waterqDB';
+import { WATERQ_DB, shortcuts, PEARL_LEVELS, WATERQ_OEM_COLORS, WATERQ_SYSTEM_SPECS } from './waterqDB';
 import { initializeApp } from "firebase/app";
 import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, setDoc, onSnapshot, getDoc } from "firebase/firestore";
 import ClearMixer from './components/ClearMixer';
@@ -38,7 +38,7 @@ const PATCH_HISTORY = [
   {
     version: "V3.0",
     date: "2026.12.02",
-    title: "3사 통합 플랫폼(Water-Q · Spies Hecker · Glasurit) & 공통 톡방 구축",
+    title: "Water-Q 96종 원문 대조 DB 구축 & 3사 UI/톡방 연결 (타사 매칭표 미포함)",
     details: "노루페인트 워터큐(Water-Q) 신규 구축, 글라슈리트 최신 UI·관리자 승인 이식, 3사 브랜드별 테마(틸그린/레드/블루) 통일 및 원클릭 스위처·1회 승인 프리패스·3사 공통 실시간 톡방·작업자·시편 게시판 통합 동기화 완료"
   },
   {
@@ -900,7 +900,9 @@ const handleCreatePost = async (e: React.FormEvent) => {
 // 투명 수동 배합 바 토글 상태
   const [isClearManualOpen, setIsClearManualOpen] = useState(false);
   // 클리어 가이드 브랜드 및 제품 선택 상태
-  const [activeGuideTab, setActiveGuideTab] = useState<'theory'|'spectrum'|'effect'|'special'|'clear'>('spectrum');
+  const [activeGuideTab, setActiveGuideTab] = useState<'theory'|'spectrum'|'effect'|'special'|'clear'>('theory');
+  const [wqMapGroup, setWqMapGroup] = useState<'ALL'|'RED_ORANGE'|'YELLOW_GOLD'|'GREEN'|'BLUE_VIOLET'|'WHITE_BLACK'|'SILVER'>('ALL');
+  const [wqSelectedCode, setWqSelectedCode] = useState<string>('Q-0130');
   
   const [zoomedImage, setZoomedImage] = useState<any>(null);
   const [imgScale, setImgScale] = useState(1);
@@ -1213,8 +1215,13 @@ const handleCreatePost = async (e: React.FormEvent) => {
     const setter = isPearl ? setPearlToners : setToners;
     let finalCode = val;
     const numOnly = val.replace(/[^0-9]/g, '');
-    if (numOnly.length >= 4 && (WATERQ_DB[val] || shortcuts[val] || shortcuts[numOnly])) {
+    const twoDigitSingles = ['10', '30', '31', '32', '40', '50', '80'];
+    const isExactMatch = (numOnly.length >= 4 || twoDigitSingles.includes(numOnly)) && (WATERQ_DB[val] || shortcuts[val] || shortcuts[numOnly]);
+    if (isExactMatch) {
       finalCode = shortcuts[val] || shortcuts[numOnly] || val;
+      if (weightRefs.current[id]) {
+        weightRefs.current[id]?.focus();
+      }
       setFocusTarget({ id, type: 'weight' });
     }
     setter(prev => prev.map(t => t.id === id ? { ...t, code: finalCode } : t));
@@ -1740,7 +1747,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
             <div className="space-y-2">
               <div className="text-xs font-black text-slate-400 flex justify-between border-b pb-1"><span>▼ 베이스 원색 리스트 (Ground Coat)</span></div>
               {toners.map((toner) => {
-                const resolvedWqCode = WATERQ_DB[toner.code] ? toner.code : resolveCode(toner.code); const info = WATERQ_DB[resolvedWqCode] || { role: '', type: 'solid', face: '#e2e8f0', flop: '#e2e8f0', desc: '' };
+                const resolvedWqCode = WATERQ_DB[toner.code] ? toner.code : resolveCode(toner.code); const info = WATERQ_DB[resolvedWqCode] || { role: '', type: 'solid', face: null, flop: null, desc: '' };
                 const isEffect = info.type !== 'solid' && info.type !== 'binder' && info.type !== 'candy';
                 return (
                   <div key={toner.id} className="flex flex-col bg-slate-50 hover:bg-teal-50/50 p-2.5 rounded-xl border border-slate-200 shadow-sm transition-colors">
@@ -1752,8 +1759,14 @@ const handleCreatePost = async (e: React.FormEvent) => {
                            onClick={() => setMemoModal({isOpen: true, id: toner.id, code: toner.code, isPearl: false, text: toner.memo || '', history: toner.history || []})}
                            title="메모 및 히스토리 보기"
                       >
-                           <div className="flex-1" style={getCachedTexture(info.type, info.face, info.flop, isEffect)}></div>
-                           <div className="flex-1 border-l border-slate-300" style={{ background: `linear-gradient(135deg, ${info.face} 0%, ${isEffect ? info.flop : 'rgba(0,0,0,0.2)'} 100%)` }}></div>
+                           {!info.face && !info.flop ? (
+                             <div className="w-full h-full bg-slate-100 flex items-center justify-center text-[9px] font-bold text-slate-400">미등록</div>
+                           ) : (
+                             <>
+                               <div className="flex-1" style={getCachedTexture(info.type, info.face || '#e2e8f0', info.flop || '#e2e8f0', isEffect)}></div>
+                               <div className="flex-1 border-l border-slate-300" style={{ background: `linear-gradient(135deg, ${info.face || '#e2e8f0'} 0%, ${isEffect ? (info.flop || '#e2e8f0') : 'rgba(0,0,0,0.2)'} 100%)` }}></div>
+                             </>
+                           )}
                            {toner.memo && <div className="absolute -top-1.5 -right-1.5 bg-yellow-400 w-4 h-4 rounded-full border-2 border-white shadow-md z-20"></div>}
                       </button>
                       
@@ -2024,7 +2037,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
               <div className="pt-4 mt-4 border-t border-purple-200 space-y-2 pb-8">
                 <div className="text-xs font-black text-purple-700 flex justify-between border-b pb-1"><span>▼ 펄 코트 (Mid Coat)</span></div>
                 {pearlToners.map((toner) => {
-                  const resolvedWqCode = WATERQ_DB[toner.code] ? toner.code : resolveCode(toner.code); const info = WATERQ_DB[resolvedWqCode] || { role: '', type: 'solid', face: '#e2e8f0', flop: '#e2e8f0', desc: '' };
+                  const resolvedWqCode = WATERQ_DB[toner.code] ? toner.code : resolveCode(toner.code); const info = WATERQ_DB[resolvedWqCode] || { role: '', type: 'solid', face: null, flop: null, desc: '' };
                   const isEffect = info.type !== 'solid' && info.type !== 'binder' && info.type !== 'candy';
                   return (
                     <div key={toner.id} className="flex flex-col bg-purple-50 p-2.5 rounded-xl border border-purple-200 shadow-sm transition-colors hover:bg-purple-100/50">
@@ -2035,8 +2048,14 @@ const handleCreatePost = async (e: React.FormEvent) => {
                              onClick={() => setMemoModal({isOpen: true, id: toner.id, code: toner.code, isPearl: true, text: toner.memo || '', history: toner.history || []})}
                              title="메모 및 히스토리 보기"
                         >
-                             <div className="flex-1" style={getCachedTexture(info.type, info.face, info.flop, isEffect)}></div>
-                             <div className="flex-1 border-l border-slate-300" style={{ background: `linear-gradient(135deg, ${info.face} 0%, ${isEffect ? info.flop : 'rgba(0,0,0,0.2)'} 100%)` }}></div>
+                             {!info.face && !info.flop ? (
+                               <div className="w-full h-full bg-slate-100 flex items-center justify-center text-[9px] font-bold text-slate-400">미등록</div>
+                             ) : (
+                               <>
+                                 <div className="flex-1" style={getCachedTexture(info.type, info.face || '#e2e8f0', info.flop || '#e2e8f0', isEffect)}></div>
+                                 <div className="flex-1 border-l border-slate-300" style={{ background: `linear-gradient(135deg, ${info.face || '#e2e8f0'} 0%, ${isEffect ? (info.flop || '#e2e8f0') : 'rgba(0,0,0,0.2)'} 100%)` }}></div>
+                               </>
+                             )}
                              {toner.memo && <div className="absolute -top-1.5 -right-1.5 bg-yellow-400 w-4 h-4 rounded-full border-2 border-white shadow-md z-20"></div>}
                         </button>
                         
@@ -2126,7 +2145,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
               <div className="flex border-b border-teal-200 bg-slate-50">
                   {['theory', 'spectrum', 'effect', 'special', 'clear'].map(tab => (
                       <button key={tab} onClick={() => setActiveGuideTab(tab as any)} className={`flex-1 py-3 text-[11px] sm:text-[12px] font-black transition-all ${activeGuideTab === tab ? 'bg-teal-600 text-white shadow-md transform scale-[1.02] rounded-t-xl z-10' : 'text-slate-500 hover:text-teal-700 hover:bg-teal-50'}`}>
-                          {tab === 'theory' ? '이론/기초' : tab === 'spectrum' ? '컬러 맵' : tab === 'effect' ? '이펙트/펄' : tab === 'special' ? '특수/3코트' : 'Clear 가이드'}
+                          {tab === 'theory' ? '기초·시스템' : tab === 'spectrum' ? '희석·도장' : tab === 'effect' ? '컬러·펄 맵' : tab === 'special' ? '특수·효과·한계' : 'Clear 가이드'}
                       </button>
                   ))}
               </div>
@@ -2141,17 +2160,195 @@ const handleCreatePost = async (e: React.FormEvent) => {
               </div>
 
             ) : (
-              <div className="grid grid-cols-2 gap-2 flex-1 overflow-y-auto custom-scrollbar">
-                {(GUIDE_IMAGES[activeGuideTab] || []).map((item: any) => (
-                  <div key={item.id} onClick={() => setZoomedImage(item)} className="bg-white p-2.5 rounded-xl border border-slate-200 hover:border-teal-500 shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-[10px] font-black text-teal-600 bg-teal-50 px-1.5 py-0.5 rounded border border-teal-100">PAGE {item.id}</span>
-                      <Maximize size={12} className="text-slate-400 group-hover:text-teal-600" />
+              <div className="flex-1 overflow-y-auto custom-scrollbar space-y-3 pr-0.5">
+                {activeGuideTab === 'theory' && (
+                  <div className="space-y-3 animate-in fade-in">
+                    <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-2">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-black text-xs text-teal-800">💧 워터큐 시스템 구성 및 기본 정보</h4>
+                        <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">카탈로그 p.7, p.15</span>
+                      </div>
+                      <p className="text-[11px] text-slate-600 leading-relaxed">
+                        노루페인트 수성 베이스코트(수지혼합형) 시스템입니다. <strong>카탈로그 p.7 구성 표</strong> 기준 솔리드 39종 · 메탈릭 16종 · 펄 30종 · 바인더 및 특수 2종(소계 87종, 기타 5종 포함 총 92종)이며, <strong>조색제특성 PDF</strong>에는 총 96종이 수록되어 있습니다.
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                        <div className="bg-teal-50/60 p-2 rounded-lg border border-teal-100">
+                          <div className="font-black text-teal-800 mb-0.5">저장 안정성 (카탈로그 p.7)</div>
+                          <div className="text-slate-600">R.F.U 30일 / 솔리드 2년 · 메탈릭 3년</div>
+                        </div>
+                        <div className="bg-slate-50 p-2 rounded-lg border border-slate-200">
+                          <div className="font-black text-slate-800 mb-0.5">제품 유효기간 (카탈로그 p.15)</div>
+                          <div className="text-slate-600">{WATERQ_SYSTEM_SPECS.catalog_p15_basic_spec.shelf_life}</div>
+                        </div>
+                      </div>
+                      <p className="text-[10px] text-amber-700 font-bold">※ p.7 저장 안정성 문구와 p.15 유효기간의 관계는 원자료상 별도 명시되지 않아 해석 보류로 구분 표기합니다.</p>
                     </div>
-                    <div className="font-black text-xs text-slate-800 group-hover:text-teal-700 break-keep">{item.title}</div>
-                    <div className="text-[10px] text-slate-500 font-bold mt-0.5 break-keep">{item.desc}</div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {[
+                        { id: 'wq_sys_1', title: '워터큐 특장점 및 RMC·MM 개요', desc: '카탈로그 p.4~5 원문 (클릭하여 확대)', url: '/waterq_guide/cat_p3-03.jpg', source: '워터큐시스템카다록(20P)_240911.pdf · 인쇄면 p.4~5' },
+                        { id: 'wq_sys_2', title: '워터큐 시스템 특성 및 구성 표', desc: '카탈로그 p.6~7 원문 (클릭하여 확대)', url: '/waterq_guide/cat_p4-04.jpg', source: '워터큐시스템카다록(20P)_240911.pdf · 인쇄면 p.6~7' }
+                      ].map(card => (
+                        <div key={card.id} onClick={() => setZoomedImage(card)} className="bg-white p-2.5 rounded-xl border border-slate-200 hover:border-teal-500 shadow-sm cursor-pointer flex flex-col gap-1.5 group">
+                          <div className="flex justify-between items-center">
+                            <span className="text-[10px] font-black text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded">{card.source.split('·')[1]}</span>
+                            <Maximize size={12} className="text-slate-400 group-hover:text-teal-600" />
+                          </div>
+                          <div className="font-black text-xs text-slate-800">{card.title}</div>
+                          <img src={card.url} alt={`${card.title} - ${card.desc}`} className="w-full h-28 object-cover rounded-lg border border-slate-100 bg-slate-100" />
+                          <div className="text-[10px] text-slate-500 font-bold">{card.desc}</div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                ))}
+                )}
+
+                {activeGuideTab === 'spectrum' && (
+                  <div className="space-y-3 animate-in fade-in">
+                    <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-2">
+                      <h4 className="font-black text-xs text-teal-800">⚗️ 페이지·공정별 희석 조건 (출처별 구분 표시)</h4>
+                      <p className="text-[10px] text-slate-500">각 표의 적용 대상과 조건이 다르므로 단일 대표값으로 합치지 않고 출처 페이지별로 구분합니다.</p>
+                      <div className="space-y-1.5 text-[11px]">
+                        <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                          <div className="font-black text-teal-700">1) 카탈로그 p.7 (워터큐 특성 표)</div>
+                          <div className="text-slate-700">메탈릭·3코트펄: <strong>30%(±5%)</strong> · 솔리드(백색): <strong>10%(±5%)</strong> · 솔리드(일반): <strong>20%(±5%)</strong></div>
+                        </div>
+                        <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                          <div className="font-black text-teal-700">2) 카탈로그 p.14 (도장 공정 11단계)</div>
+                          <div className="text-slate-700">메탈릭 3회 도장: <strong>25~35% 희석</strong> · 솔리드 2~3회 도장: <strong>5~15% 희석</strong></div>
+                        </div>
+                        <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                          <div className="font-black text-teal-700">3) 카탈로그 p.15 (기본 특성 표 - 무게비)</div>
+                          <div className="text-slate-700">희석비(무게비): <strong>100 : 10~30</strong> (솔리드 10, 메탈릭 25~30)</div>
+                        </div>
+                        <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                          <div className="font-black text-teal-700">4) 카탈로그 p.17 (희석비율 및 도장 방법 표)</div>
+                          <div className="text-slate-700">메탈릭: <strong>30%</strong> · 솔리드: <strong>10~20%</strong> · 3코트펄: <strong>바탕 10% / 펄 30%</strong></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {[
+                        { id: 'wq_dil_1', title: '도장작업 공정(14단계) & 기본 조건', desc: '카탈로그 p.14~15 원문 (클릭 확대)', url: '/waterq_guide/cat_p8-08.jpg', source: '워터큐시스템카다록(20P)_240911.pdf · 인쇄면 p.14~15' },
+                        { id: 'wq_dil_2', title: '희석비율·도장 방법 표 & 유의사항', desc: '카탈로그 p.16~17 원문 (클릭 확대)', url: '/waterq_guide/cat_p9-09.jpg', source: '워터큐시스템카다록(20P)_240911.pdf · 인쇄면 p.16~17' }
+                      ].map(card => (
+                        <div key={card.id} onClick={() => setZoomedImage(card)} className="bg-white p-2.5 rounded-xl border border-slate-200 hover:border-teal-500 shadow-sm cursor-pointer flex flex-col gap-1.5 group">
+                          <div className="flex justify-between items-center">
+                            <span className="text-[10px] font-black text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded">{card.source.split('·')[1]}</span>
+                            <Maximize size={12} className="text-slate-400 group-hover:text-teal-600" />
+                          </div>
+                          <div className="font-black text-xs text-slate-800">{card.title}</div>
+                          <img src={card.url} alt={`${card.title} - ${card.desc}`} className="w-full h-28 object-cover rounded-lg border border-slate-100 bg-slate-100" />
+                          <div className="text-[10px] text-slate-500 font-bold">{card.desc}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {activeGuideTab === 'effect' && (() => {
+                  const allItems = Object.values(WATERQ_DB);
+                  const filteredMapItems = allItems.filter(it => {
+                    const c = it.code || '';
+                    const r = it.role || '';
+                    if (wqMapGroup === 'RED_ORANGE') return c.startsWith('Q-01') || c.startsWith('Q-02') || (c >= 'Q-1350' && c <= 'Q-2500') || c === 'Q-10';
+                    if (wqMapGroup === 'YELLOW_GOLD') return c.startsWith('Q-03') || (c >= 'Q-3350' && c <= 'Q-3980') || c === 'Q-30' || c === 'Q-31' || c === 'Q-32';
+                    if (wqMapGroup === 'GREEN') return c.startsWith('Q-04') || c === 'Q-4350' || c === 'Q-4450' || c === 'Q-40';
+                    if (wqMapGroup === 'BLUE_VIOLET') return c.startsWith('Q-05') || c.startsWith('Q-06') || (c >= 'Q-5300' && c <= 'Q-6450') || c === 'Q-50';
+                    if (wqMapGroup === 'WHITE_BLACK') return c.startsWith('Q-07') || (c >= 'Q-7000' && c <= 'Q-8800') || c === 'Q-80' || c === 'Q-0010' || c === 'Q-0020';
+                    if (wqMapGroup === 'SILVER') return it.type === 'metallic' || r.includes('실버');
+                    return true;
+                  });
+                  const selItem = WATERQ_DB[wqSelectedCode] || filteredMapItems[0] || allItems[0];
+                  return (
+                    <div className="space-y-3 animate-in fade-in">
+                      <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-1">
+                          <h4 className="font-black text-xs text-teal-800">🎨 컬러·펄 맵 (품번/계열 선택)</h4>
+                          <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">실측 HEX 미등록 · 도표 참고용</span>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {[
+                            ['ALL', '전체'], ['RED_ORANGE', '적/오렌지'], ['YELLOW_GOLD', '황/골드'],
+                            ['GREEN', '녹색'], ['BLUE_VIOLET', '청/바이올렛'], ['WHITE_BLACK', '백/흑/바인더'], ['SILVER', '실버']
+                          ].map(([k, lbl]) => (
+                            <button key={k} type="button" onClick={() => setWqMapGroup(k as any)} className={`px-2 py-1 rounded text-[10px] font-black border ${wqMapGroup === k ? 'bg-teal-600 text-white border-teal-700' : 'bg-slate-50 text-slate-600 border-slate-200'}`}>{lbl}</button>
+                          ))}
+                        </div>
+                        <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto custom-scrollbar p-1 bg-slate-50 rounded-lg border border-slate-200">
+                          {filteredMapItems.map(it => (
+                            <button key={it.code} type="button" onClick={() => setWqSelectedCode(it.code || '')} className={`px-2 py-0.5 rounded text-[10px] font-bold border ${selItem?.code === it.code ? 'bg-teal-700 text-white border-teal-800' : 'bg-white text-slate-700 border-slate-200 hover:border-teal-400'}`}>
+                              {it.code}
+                            </button>
+                          ))}
+                        </div>
+                        {selItem && (
+                          <div className="p-2.5 rounded-lg bg-teal-50/60 border border-teal-200 text-[11px] space-y-1">
+                            <div className="flex items-center justify-between">
+                              <span className="font-black text-teal-900">{selItem.code} · {selItem.role}</span>
+                              <span className="text-[10px] font-bold text-slate-500">실측 HEX: {!selItem.face && !selItem.flop ? '미등록' : `${selItem.face}/${selItem.flop}`}</span>
+                            </div>
+                            <div className="text-slate-700">{selItem.desc}</div>
+                            <div className="text-[10px] text-slate-500 font-bold flex flex-wrap justify-between gap-1">
+                              <span>출처: 조색제특성 PDF p.{selItem.sourcePages?.tonerPdfPage}{selItem.sourcePages?.catalogPage ? ` / 카탈로그 p.${selItem.sourcePages.catalogPage}` : ' (카탈로그 표 미수록)'}</span>
+                              <a href={`/waterq_guide/Water-Q_조색제특성.pdf#page=${selItem.sourcePages?.tonerPdfPage || 1}`} target="_blank" rel="noreferrer" className="text-teal-700 underline font-black">원본 PDF p.{selItem.sourcePages?.tonerPdfPage || 1} 열기 ↗</a>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {[
+                          { id: 'wq_map_1', title: '참고 도표 (1) Q-0010 ~ Q-2300', desc: '카탈로그 p.10~11 조색제 가이드 (실측 HEX 아님)', url: '/waterq_guide/cat_p6-06.jpg', source: '워터큐시스템카다록(20P)_240911.pdf · 인쇄면 p.10~11 (참고 도표)' },
+                          { id: 'wq_map_2', title: '참고 도표 (2) Q-2400 ~ Q-9890', desc: '카탈로그 p.12~13 조색제 가이드 (실측 HEX 아님)', url: '/waterq_guide/cat_p7-07.jpg', source: '워터큐시스템카다록(20P)_240911.pdf · 인쇄면 p.12~13 (참고 도표)' }
+                        ].map(card => (
+                          <div key={card.id} onClick={() => setZoomedImage(card)} className="bg-white p-2.5 rounded-xl border border-slate-200 hover:border-teal-500 shadow-sm cursor-pointer flex flex-col gap-1.5 group">
+                            <div className="flex justify-between items-center">
+                              <span className="text-[10px] font-black text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">참고 도표 · {card.id === 'wq_map_1' ? 'p.10~11' : 'p.12~13'}</span>
+                              <Maximize size={12} className="text-slate-400 group-hover:text-teal-600" />
+                            </div>
+                            <div className="font-black text-xs text-slate-800">{card.title}</div>
+                            <img src={card.url} alt={`${card.title} - ${card.desc}`} className="w-full h-28 object-cover rounded-lg border border-slate-100 bg-slate-100" />
+                            <div className="text-[10px] text-slate-500 font-bold">{card.desc}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {activeGuideTab === 'special' && (
+                  <div className="space-y-3 animate-in fade-in">
+                    <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-2">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-black text-xs text-red-700">⚠️ 특수 조색제 및 원문 사용 제한 정리</h4>
+                        <a href="/waterq_guide/Water-Q_조색제특성.pdf#page=10" target="_blank" rel="noreferrer" className="text-[10px] text-teal-700 underline font-black">조색제특성 PDF p.10~12 ↗</a>
+                      </div>
+                      <div className="space-y-1.5 max-h-56 overflow-y-auto custom-scrollbar text-[11px]">
+                        {Object.values(WATERQ_DB).filter(it => it.restrictions && Object.keys(it.restrictions).length > 0).map(it => (
+                          <div key={it.code} className="p-2 rounded-lg bg-red-50/40 border border-red-100 flex flex-col gap-0.5">
+                            <div className="flex justify-between items-center">
+                              <span className="font-black text-slate-800">{it.code} ({it.role})</span>
+                              <span className="text-[9px] font-bold text-slate-500">특성표 p.{it.sourcePages?.tonerPdfPage}{it.sourcePages?.catalogPage ? ` · 카탈로그 p.${it.sourcePages.catalogPage}` : ''}</span>
+                            </div>
+                            <div className="text-red-700 font-bold">{it.restrictions?.note}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div onClick={() => setZoomedImage({ id: 'wq_spc_1', title: '플립플롭(Q-7450)·백색·흑색·실버 특수 조색제 도표', desc: '카탈로그 p.12~13 원문 참고 도표 (클릭하여 확대)', url: '/waterq_guide/cat_p7-07.jpg', source: '워터큐시스템카다록(20P)_240911.pdf · 인쇄면 p.12~13 (참고 도표)' })} className="bg-white p-2.5 rounded-xl border border-slate-200 hover:border-teal-500 shadow-sm cursor-pointer flex flex-col gap-1.5 group">
+                      <div className="flex justify-between items-center">
+                        <span className="text-[10px] font-black text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded">참고 도표 · 카탈로그 p.12~13</span>
+                        <Maximize size={12} className="text-slate-400 group-hover:text-teal-600" />
+                      </div>
+                      <div className="font-black text-xs text-slate-800">플립플롭(Q-7450)·백색·흑색·실버 특수 조색제 도표</div>
+                      <img src="/waterq_guide/cat_p7-07.jpg" alt="플립플롭, 백색, 흑색, 실버 특수 조색제 참고 도표 (카탈로그 p.12~13)" className="w-full h-32 object-cover rounded-lg border border-slate-100 bg-slate-100" />
+                      <div className="text-[10px] text-slate-500 font-bold">이미지를 누르면 확대해서 글자를 읽을 수 있습니다.</div>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
             
@@ -2974,6 +3171,7 @@ if (masterKey === "7777") {
                         <div className="bg-white p-4 rounded-2xl border border-slate-200 w-full mb-3 text-center shadow-2xl shrink-0 z-10 hidden sm:block">
                             <h3 className="text-slate-900 font-black text-xl mb-1">{zoomedImage.title}</h3>
                             <p className="text-teal-700 text-xs font-bold">{zoomedImage.desc}</p>
+                            {zoomedImage.source && <p className="text-[11px] text-slate-500 font-bold mt-1">출처: {zoomedImage.source}</p>}
                         </div>
                         {zoomedImage.url ? (
                             <div className="relative w-full h-[65vh] flex flex-col bg-slate-900 rounded-2xl shadow-2xl overflow-hidden border border-slate-700">
@@ -3152,7 +3350,7 @@ if (masterKey === "7777") {
               
               {/* 1. DB Architecture 안내 */}
               <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-2 text-xs sm:text-[13px] leading-relaxed break-keep">
-                <h4 className="text-slate-800 font-bold">1. Water-Q · Spies Hecker · Glasurit 통합 DB Architecture (진행 상황)</h4>
+                <h4 className="text-slate-800 font-bold">1. Water-Q DB Architecture (원문 검수 반영 — 타사 공식 매칭표 별도 대기)</h4>
                 <p className="text-slate-600">현재 조색 관련 주요 알고리즘 및 데이터베이스 연동 작업이 순조롭게 진행 중입니다. 지속적인 업데이트를 통해 정확도를 높여가고 있습니다.</p>
               </div>
 
