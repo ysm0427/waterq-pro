@@ -4405,7 +4405,7 @@ if (masterKey === "73046640") {
             </div>
             
             <div className="p-3 bg-white border-b border-slate-200 flex flex-col sm:flex-row justify-between gap-3 shrink-0">
-                <div className="flex gap-1.5 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0 items-center">
+                <div className="flex flex-wrap gap-1.5 w-full sm:w-auto items-center">
                     {['전체', '스피스헥커', '글라슈리트', '워터큐', ...Array.from(new Set(boardPosts.map(p => p.brand).filter(b => b && !['스피스헥커', '글라슈리트', '워터큐'].includes(b))))].map(b => {
                         const cnt = b === '전체'
                           ? boardPosts.length
@@ -4988,26 +4988,7 @@ if (masterKey === "73046640") {
                     ☑️ 선택삭제({selectedChatIds.length})
                   </button>
                 )}
-                {isAdminMode && (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (!window.confirm("정말 톡방의 모든 메시지를 영구 삭제하시겠습니까?")) return;
-                    try {
-                      const snap = await getDocs(collection(db, "chat_messages"));
-                      await Promise.all(snap.docs.map((d) => deleteDoc(doc(db, "chat_messages", d.id))));
-                      setChatMessages([]);
-                      setSelectedChatIds([]);
-                    } catch (err) {
-                      console.error("전체 삭제 에러:", err);
-                      alert("전체 삭제 중 오류가 발생했습니다.");
-                    }
-                  }}
-                  className="bg-red-500 hover:bg-red-600 text-white text-xs font-bold px-2 py-1 rounded-lg transition-colors"
-                >
-                  🗑️ 전체삭제
-                </button>
-                )}
+
                 <button
                   type="button"
                   onClick={() => {
@@ -5057,6 +5038,7 @@ if (masterKey === "73046640") {
                       <span className="text-[9px] text-slate-400 font-medium">{timeString}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
+                      {(isAdminMode || (msg.senderDeviceId && msg.senderDeviceId === localStorage.getItem('waterq_device_id')) || (authForm?.name && msg.sender === `${authForm?.location || ''} ${authForm?.name || ''}`.trim())) && (
                       <input
                         type="checkbox"
                         checked={isChecked}
@@ -5070,6 +5052,7 @@ if (masterKey === "73046640") {
                         className="w-4 h-4 accent-amber-500 cursor-pointer shrink-0"
                         title="선택 삭제용 체크박스"
                       />
+                      )}
                       <div className={`p-3 rounded-xl shadow-sm text-sm font-bold ${isChecked ? 'ring-2 ring-amber-400 ' : ''}${isMe ? 'bg-teal-600 text-white rounded-tr-none' : 'bg-white border border-slate-200 text-slate-800 rounded-tl-none'}`}>
                         {msg.text}
                       </div>
