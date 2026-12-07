@@ -35,7 +35,7 @@ const PATCH_HISTORY = [
     version: "2026.12.07 V3.5",
     date: "2026.12.07",
     title: "V3.5 통합 마스터 업데이트 (스텔스 관리자 · 시편 브랜드 배지 · 클리어 엑셀 v16 연동 · 모듈화)",
-    details: "① 열쇠(🔒) 잠금 기반 관리자(73046640) 즉시 진입 및 일반 사용자 목록·로그 비공개 스텔스 모드 적용 ② 전체 작업자 목록·누적 횟수 유지 + 실시간 '🟢 실접속중' 배지(visibilitychange/pagehide) 병기 ③ 시편 게시판 브랜드별 실제 등록 수량 배지 표시 및 관리자/작성자 DB 영구 삭제 ④ '화면 ON' 제거 및 '프로 제작 과정' 버튼 상단 이동 ⑤ 클리어 코트 스마트 배합기 3종 프리셋·세부 합계 표기 및 엑셀 v16 클리어 사용량·금액·11열(A2:K2) 복사 연동 ⑥ 4개 핵심 컴포넌트 모듈화(ClearMixer, VisualGuide, ExcelSyncModal, AdminPanel)"
+    details: "① 열쇠(🔒) 잠금 기반 관리자(73046640) 즉시 진입 및 일반 사용자 목록·로그 비공개 스텔스 모드 적용 ② 전체 작업자 목록·누적 횟수 유지 + 실시간 '🟢 실접속중' 배지(visibilitychange/pagehide) 병기 ③ 시편 게시판 브랜드별 실제 등록 수량 배지 표시 및 관리자/작성자 DB 영구 삭제 ④ '화면 ON' 제거 및 '프로 제작 과정' 버튼 상단 이동 ⑤ 클리어 코트 스마트 배합기 3종 프리셋·세부 합계 표기 및 엑셀 v16 클리어 사용량·금액·15시트 완성형 엑셀(.xlsx) 원클릭 다운로드 및 11열(A2:K2) 복사 연동 ⑥ 4개 핵심 컴포넌트 모듈화(ClearMixer, VisualGuide, ExcelSyncModal, AdminPanel)"
   },
   {
     version: "V3.4",
@@ -653,6 +653,7 @@ export default function App() {
   // 💬 실시간 톡방 관련 상태 (최상단으로 이동)
   const [chatMessages, setChatMessages] = useState<any[]>([]);
   const [selectedChatIds, setSelectedChatIds] = useState<string[]>([]);
+  const [adminChatBranchFilter, setAdminChatBranchFilter] = useState<string>('ALL');
   const [chatInput, setChatInput] = useState("");
   const [unreadChatCount, setUnreadChatCount] = useState(0);
   const [isChatOpen, setIsChatOpen] = useState(false);
@@ -983,6 +984,7 @@ unsubscribeKick = onSnapshot(myDocRef, (docSnapshot: any) => {
         markActiveStatus(true);
       }
       if (idleTimer) clearTimeout(idleTimer);
+      clearInterval(heartbeatInterval);
       idleTimer = setTimeout(() => {
         markActiveStatus(false);
       }, IDLE_LIMIT_MS);
@@ -1050,6 +1052,12 @@ unsubscribeKick = onSnapshot(myDocRef, (docSnapshot: any) => {
     const handleBeforeUnload = () => {};
     window.addEventListener('beforeunload', handleBeforeUnload);
 
+    const heartbeatInterval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        markActiveStatus(true);
+      }
+    }, 30000);
+
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') {
         markActiveStatus(false);
@@ -1076,7 +1084,7 @@ unsubscribeKick = onSnapshot(myDocRef, (docSnapshot: any) => {
         const d = docItem.data();
         const dev = d.device || 'PC';
         const isMobOrPad = dev === '모바일' || dev === '패드' || dev === 'Mobile';
-        const activeNow = d.isActive !== false && (!isMobOrPad || (Date.now() - Number(d.lastActiveAt || d.connectedAt || 0) < 180000));
+        const activeNow = d.isActive !== false && (Date.now() - Number(d.lastActiveAt || d.connectedAt || 0) <= 90000);
         return {
           id: docItem.id,
           brand: d.brand || d.company || '미입력',
@@ -1103,7 +1111,6 @@ unsubscribeKick = onSnapshot(myDocRef, (docSnapshot: any) => {
       const adminFlagNow = isAdminMode || localStorage.getItem('waterq_is_admin') === 'true';
       const visibleUsers = allDocs.filter(u => {
         if (u.isAdmin || u.role === '관리자') return false;
-        if (!adminFlagNow && myBranch && u.branch !== myBranch) return false;
         return true;
       });
 
@@ -2343,7 +2350,7 @@ const handleCreatePost = async (e: React.FormEvent) => {
               </button>
             )}
             <button onClick={() => setIsUsersModalOpen(true)} className="bg-slate-800 hover:bg-slate-700 text-white px-3 py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 border border-slate-700 shadow transition-colors">
-              👥 작업자 <span className="bg-teal-500 px-1.5 py-0.5 rounded-full text-[10px]">{authorizedUsers.length}</span>
+              👥 작업자 <span className="bg-teal-500 px-1.5 py-0.5 rounded-full text-[10px]">{authorizedUsers.length}</span> <span className="bg-emerald-600 text-white px-1.5 py-0.5 rounded-full text-[10px]">🟢 {authorizedUsers.filter(u => u.isActive).length}</span>
             </button>
             {isAdminMode && (
               <button onClick={() => setIsAdminModalOpen(true)} className="bg-amber-600 hover:bg-amber-700 text-white px-3 py-2 rounded-lg text-xs font-black flex items-center justify-center gap-1.5 shadow transition-colors">
@@ -3267,9 +3274,28 @@ if (masterKey === "73046640") {
                         <span className="text-[10px] text-slate-500 font-bold mt-0.5">{user.brand} · 누적 {user.loginCount || 1}회 · 최근 {user.lastLoginKor || user.date}</span>
                     </div>
                 </div>
-                <span className={`text-[10px] font-black px-2 py-1 rounded transition-colors ${
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {isAdminMode && (
+                    <button
+                      type="button"
+                      onClick={async (e) => {
+                        e.stopPropagation();
+                        if (!window.confirm(`[${user.branch}] ${user.name} 작업자를 DB에서 영구 삭제하시겠습니까?`)) return;
+                        try {
+                          await deleteDoc(doc(db, "active_users", user.id));
+                        } catch (err) {
+                          alert("삭제 실패: " + String(err));
+                        }
+                      }}
+                      className="bg-red-600 hover:bg-red-700 text-white text-[10px] font-black px-2 py-1 rounded shadow-sm transition-colors"
+                    >
+                      삭제
+                    </button>
+                  )}
+                  <span className={`text-[10px] font-black px-2 py-1 rounded transition-colors ${
                     isMe ? 'bg-emerald-200 text-emerald-800' : 'bg-slate-100 text-slate-500 group-hover:bg-teal-100 group-hover:text-teal-700'
                 }`}>상세 보기</span>
+                </div>
             </button>
         );
     })
@@ -4752,7 +4778,22 @@ if (masterKey === "73046640") {
             <div className="p-4 bg-teal-600 flex justify-between items-center text-white shrink-0">
               <h3 className="font-bold flex items-center gap-2"><MessageSquare size={18}/> 현장 실시간 톡방</h3>
               <div className="flex items-center gap-1.5">
-                {selectedChatIds.length > 0 && (
+                <div className="px-4 py-2 border-b bg-teal-50 border-teal-200 text-teal-800 flex items-center justify-between gap-2 text-xs font-bold shrink-0">
+              <span>📍 지점: {isAdminMode ? (adminChatBranchFilter === 'ALL' ? '전체 지점 (관리자)' : adminChatBranchFilter) : (authForm?.location?.trim() || '전체 지점')}</span>
+              {isAdminMode && (
+                <select
+                  value={adminChatBranchFilter}
+                  onChange={(e) => setAdminChatBranchFilter(e.target.value)}
+                  className="bg-white border border-slate-300 text-slate-800 rounded px-2 py-1 text-[11px] font-bold focus:outline-none"
+                >
+                  <option value="ALL">전체 지점 보기</option>
+                  {Array.from(new Set([...chatMessages.map((m: any) => (m.branch || '').trim()), ...authorizedUsers.map((u: any) => (u.branch || '').trim())].filter(Boolean))).sort().map((b) => (
+                    <option key={b} value={b}>{b}</option>
+                  ))}
+                </select>
+              )}
+            </div>
+            {selectedChatIds.length > 0 && (
                   <button
                     type="button"
                     onClick={async () => {
@@ -4838,7 +4879,7 @@ if (masterKey === "73046640") {
                   아직 전송된 메시지가 없습니다.<br/>첫 메시지를 남겨보세요!
                 </div>
               )}
-              {chatMessages.map((msg: any) => {
+              {chatMessages.filter((msg: any) => !isAdminMode || adminChatBranchFilter === 'ALL' || (msg.branch || '').trim() === adminChatBranchFilter).map((msg: any) => {
                 const isMe = authForm?.name && msg.sender?.includes(authForm.name);
                 const msgIdStr = String(msg.id);
                 const isChecked = selectedChatIds.includes(msgIdStr);
