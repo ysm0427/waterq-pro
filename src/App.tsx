@@ -4932,11 +4932,11 @@ if (masterKey === "73046640") {
       )}
 
 {/* 🚨 실시간 현장 톡방 채팅 UI 모달 🚨 */}
-      {isChatOpen && (
+{isChatOpen && (
         <div className="fixed inset-0 bg-slate-900/80 z-[4000] flex justify-end animate-in fade-in">
-          <div className="bg-white w-full sm:w-[400px] h-full shadow-2xl flex flex-col slide-in-from-right-full duration-300">
-            <div className="p-4 bg-teal-600 flex justify-between items-center gap-2 text-white shrink-0">
-              <h3 className="font-bold flex items-center gap-2 truncate"><MessageSquare size={18} className="shrink-0"/> 현장 실시간 톡방</h3>
+          <div className="bg-white w-full sm:w-[380px] max-w-[100vw] h-full shadow-2xl flex flex-col slide-in-from-right-full duration-300">
+<div className="px-3 py-3 bg-teal-600 flex justify-between items-center gap-1.5 text-white shrink-0">
+  <h3 className="font-bold flex items-center gap-1.5 text-sm whitespace-nowrap"><MessageSquare size={16} className="shrink-0"/> 톡방</h3>
               <div className="flex items-center gap-1.5 shrink-0">
             {selectedChatIds.length > 0 && (
                   <button
@@ -4974,13 +4974,13 @@ if (masterKey === "73046640") {
                   </button>
                 )}
 
-                <button
+<button
                   type="button"
                   onClick={() => {
                     setIsChatOpen(false);
                     setSelectedChatIds([]);
                   }}
-                  className="bg-teal-700 hover:bg-red-500 text-white p-1.5 rounded-full transition-colors shrink-0"
+                  className="bg-black/30 hover:bg-red-500 text-white w-8 h-8 flex items-center justify-center rounded-full transition-colors shrink-0 mr-1"
                   title="톡방 닫기"
                 >
                   <X size={18}/>
