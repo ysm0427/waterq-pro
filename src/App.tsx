@@ -4935,24 +4935,9 @@ if (masterKey === "73046640") {
       {isChatOpen && (
         <div className="fixed inset-0 bg-slate-900/80 z-[4000] flex justify-end animate-in fade-in">
           <div className="bg-white w-full sm:w-[400px] h-full shadow-2xl flex flex-col slide-in-from-right-full duration-300">
-            <div className="p-4 bg-teal-600 flex justify-between items-center text-white shrink-0">
-              <h3 className="font-bold flex items-center gap-2"><MessageSquare size={18}/> 현장 실시간 톡방</h3>
-              <div className="flex items-center gap-1.5">
-                <div className="px-4 py-2 border-b bg-teal-50 border-teal-200 text-teal-800 flex items-center justify-between gap-2 text-xs font-bold shrink-0">
-              <span>📍 지점: {isAdminMode ? (adminChatBranchFilter === 'ALL' ? '전체 지점 (관리자)' : adminChatBranchFilter) : (authForm?.location?.trim() || '전체 지점')}</span>
-              {isAdminMode && (
-                <select
-                  value={adminChatBranchFilter}
-                  onChange={(e) => setAdminChatBranchFilter(e.target.value)}
-                  className="bg-white border border-slate-300 text-slate-800 rounded px-2 py-1 text-[11px] font-bold focus:outline-none"
-                >
-                  <option value="ALL">전체 지점 보기</option>
-                  {Array.from(new Set([...chatMessages.map((m: any) => (m.branch || '').trim()), ...authorizedUsers.map((u: any) => (u.branch || '').trim())].filter(Boolean))).sort().map((b) => (
-                    <option key={b} value={b}>{b}</option>
-                  ))}
-                </select>
-              )}
-            </div>
+            <div className="p-4 bg-teal-600 flex justify-between items-center gap-2 text-white shrink-0">
+              <h3 className="font-bold flex items-center gap-2 truncate"><MessageSquare size={18} className="shrink-0"/> 현장 실시간 톡방</h3>
+              <div className="flex items-center gap-1.5 shrink-0">
             {selectedChatIds.length > 0 && (
                   <button
                     type="button"
@@ -4995,13 +4980,29 @@ if (masterKey === "73046640") {
                     setIsChatOpen(false);
                     setSelectedChatIds([]);
                   }}
-                  className="hover:bg-teal-700 p-1.5 rounded-full transition-colors"
+                  className="bg-teal-700 hover:bg-red-500 text-white p-1.5 rounded-full transition-colors shrink-0"
+                  title="톡방 닫기"
                 >
-                  <X size={16}/>
+                  <X size={18}/>
                 </button>
               </div>
             </div>
 
+            <div className="px-4 py-2 border-b bg-teal-50 border-teal-200 text-teal-800 flex items-center justify-between gap-2 text-xs font-bold shrink-0">
+              <span className="truncate">📍 지점: {isAdminMode ? (adminChatBranchFilter === 'ALL' ? '전체 지점 (관리자)' : adminChatBranchFilter) : (authForm?.location?.trim() || '전체 지점')}</span>
+              {isAdminMode && (
+                <select
+                  value={adminChatBranchFilter}
+                  onChange={(e) => setAdminChatBranchFilter(e.target.value)}
+                  className="max-w-[130px] truncate bg-white border border-slate-300 text-slate-800 rounded px-2 py-1 text-[11px] font-bold focus:outline-none shrink-0"
+                >
+                  <option value="ALL">전체 지점 보기</option>
+                  {Array.from(new Set([...chatMessages.map((m: any) => (m.branch || '').trim()), ...authorizedUsers.map((u: any) => (u.branch || '').trim())].filter(Boolean))).sort().map((b) => (
+                    <option key={b} value={b}>{b}</option>
+                  ))}
+                </select>
+              )}
+            </div>
             {selectedChatIds.length > 0 && (
               <div className="bg-amber-50 border-b border-amber-200 px-4 py-1.5 flex justify-between items-center text-xs text-amber-800 font-bold">
                 <span>📌 {selectedChatIds.length}개 선택됨 (본인 글 즉시 삭제 / 타인 글 관리자 인증)</span>
