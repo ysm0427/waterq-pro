@@ -4523,7 +4523,9 @@ if (masterKey === "73046640") {
                                 </div>
                                 <div className="flex flex-col items-end gap-2">
                                    <span className="text-xs text-slate-500 font-medium">{viewingPost.date}</span>
-                                   <button onClick={() => setIsEditingPost(true)} className="bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-1.5 rounded-md text-[10px] font-black flex items-center gap-1 transition-colors shadow-sm border border-slate-200"><Edit3 size={12}/> 내용 수정</button>
+{(isAdminMode || ((viewingPost as any).authorDeviceId && (viewingPost as any).authorDeviceId === localStorage.getItem('waterq_device_id')) || (!(viewingPost as any).authorDeviceId && authForm?.name && authForm.name !== '현장작업자' && viewingPost.author === (authForm.location + ' ' + authForm.name))) && (
+  <button onClick={() => setIsEditingPost(true)} className="bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-1.5 rounded-md text-[10px] font-black flex items-center gap-1 transition-colors shadow-sm border border-slate-200"><Edit3 size={12}/> 내용 수정</button>
+)}
                                 </div>
                             </div>
                             <div className="bg-yellow-50 border border-yellow-200 p-3 rounded-lg text-sm font-bold text-slate-700 break-keep mt-3">{viewingPost.spec}</div>
@@ -4536,9 +4538,11 @@ if (masterKey === "73046640") {
                                 <div key={imgIdx} className="w-full bg-slate-100 rounded-xl overflow-hidden border border-slate-300 shadow-inner flex flex-col">
                                     <div className="flex justify-between items-center bg-slate-800 p-2">
                                         <span className="text-white text-xs font-bold pl-2">📷 첨부된 사진 {imgIdx + 1}</span>
-                                        <button onClick={() => handleDeletePostImage(viewingPost.id, imgIdx)} className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-xs font-bold transition-colors flex items-center gap-1">
-                                            <Trash2 size={12}/> 삭제 (휴지통)
-                                        </button>
+  {(isAdminMode || ((viewingPost as any).authorDeviceId && (viewingPost as any).authorDeviceId === localStorage.getItem('waterq_device_id')) || (!(viewingPost as any).authorDeviceId && authForm?.name && authForm.name !== '현장작업자' && viewingPost.author === (authForm.location + ' ' + authForm.name))) && (
+  <button onClick={() => handleDeletePostImage(viewingPost.id, imgIdx)} className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-xs font-bold transition-colors flex items-center gap-1">
+    <Trash2 size={12}/> 삭제 (휴지통)
+  </button>
+)}
                                     </div>
                                     <img src={imgUrl} alt={`시편 확대 사진 ${imgIdx + 1}`} className="w-full h-auto object-contain max-h-64 bg-black/5 cursor-pointer" onClick={() => setPreviewModalImage(imgUrl)} />
                                 </div>
